@@ -7,6 +7,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import math
 import streamlit as st
+import folium
+import plotly.express as px
+from streamlit_folium import st_folium
 
 APP_DIR = Path(__file__).resolve().parent
 if str(APP_DIR) not in sys.path:
@@ -305,10 +308,202 @@ def database_page():
                 except sqlite3.Error as exc: st.error(str(exc))
     st.caption(f"Database: {DB.name}. Free cloud storage is temporary.")
 
+def ensure_extended_schema():
+    with db() as con:
+        cols={r["name"] for r in con.execute("PRAGMA table_info(incidents)")}
+        additions={"latitude":"REAL","longitude":"REAL","landmark":"TEXT","people_affected":"INTEGER DEFAULT 1","injuries":"TEXT","hazards":"TEXT","police_required":"INTEGER DEFAULT 0","fir_status":"TEXT","fir_reference":"TEXT"}
+        for name,kind in additions.items():
+            if name not in cols: con.execute(f"ALTER TABLE incidents ADD COLUMN {name} {kind}")
+ensure_extended_schema()
+
+def citizen_full():
+    st.markdown('<div class="hero"><div class="eyebrow">COMMUNITY SAFETY · PUBLIC ACCESS</div><h1>Citizen response portal</h1><p>Submit a detailed sample incident, pin its location and track its reference. Academic simulation only.</p></div>',unsafe_allow_html=True)
+    t1,t2,t3=st.tabs(["📝 Report an incident","🔎 Track a report","🏥 Hospital directory"])
+    with t1:
+        fmap=folium.Map(location=[24.8607,67.0011],zoom_start=10,tiles="CartoDB dark_matter")
+        map_state=st_folium(fmap,height=300,width=None,key="citizen_pin_map")
+        clicked=(map_state or {}).get("last_clicked") or {}
+        lat=clicked.get("lat",24.8607); lon=clicked.get("lng",67.0011)
+        st.caption(f"Selected coordinates: {lat:.5f}, {lon:.5f} · Click the map to move the pin.")
+        with st.form("citizen_full_form"):
+            a,b=st.columns(2); reporter=a.text_input("Reporter name"); phone=b.text_input("Contact number (demo only)")
+            title=st.text_input("Incident title"); c,d=st.columns(2)
+            kind=c.selectbox("Incident type",["Medical","Road Accident","Fire","Flood","Rescue","Other"])
+            location=d.selectbox("District / area",LOCATIONS)
+            landmark=st.text_input("Nearest landmark"); occurred=st.text_input("When did it happen?","Just now")
+            people=st.number_input("People affected",min_value=0,max_value=1000,value=1)
+            injuries=st.text_area("Injuries / medical needs"); hazards=st.text_area("Hazards or additional risks")
+            description=st.text_area("Situation description"); police=st.checkbox("Police assistance requested")
+            fir=st.selectbox("Police / FIR status",["Not applicable","Police requested","Reported to police","FIR registered"])
+            fir_ref=st.text_input("FIR reference (if applicable)")
+            submit=st.form_submit_button("Submit demonstration report",type="primary",use_container_width=True)
+        if submit:
+            if min(len(reporter.strip()),len(phone.strip()),len(title.strip()),len(description.strip()))<3:
+                st.error("Please complete reporter, contact, title and description fields.")
+            else:
+                ref="CIT-"+secrets.token_hex(4).upper(); now=stamp()
+                with db() as con:
+                    con.execute("""INSERT INTO incidents
+                    (id,title,type,severity,status,location,description,reported_by,assigned_unit,created_at,updated_at,reporter_phone,latitude,longitude,landmark,people_affected,injuries,hazards,police_required,fir_status,fir_reference,workflow_stage)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (ref,title.strip(),kind,"Medium","Reported",location,description.strip(),reporter.strip(),None,now,now,phone.strip(),lat,lon,landmark,people,injuries,hazards,int(police),fir,fir_ref,"Intake"))
+                    con.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(ref,"Public Citizen","Citizen report submitted",title.strip(),now))
+                st.success(f"Demonstration report created. Reference: {ref}")
+                st.warning("This portal does not contact emergency services. Do not enter real sensitive information.")
+    with t2:
+        with st.form("citizen_track_full"):
+            ref=st.text_input("Report reference"); phone=st.text_input("Contact number used at submission")
+            track=st.form_submit_button("Track report",type="primary")
+        if track:
+            found=rows("SELECT id,title,type,status,workflow_stage,location,created_at,updated_at FROM incidents WHERE id=? AND reporter_phone=?",(ref.strip().upper(),phone.strip()))
+            if found:
+                st.success("Matching demonstration report found."); st.dataframe(pd.DataFrame(found),use_container_width=True,hide_index=True)
+                hist=rows("SELECT actor,action,detail,created_at FROM audit WHERE incident_id=? ORDER BY id",(ref.strip().upper(),))
+                if hist: st.dataframe(pd.DataFrame(hist),use_container_width=True,hide_index=True)
+            else: st.warning("No matching report found.")
+    with t3:
+        hospitals=rows("SELECT id,name,zone,specialties,status,capacity_note FROM hospitals ORDER BY name")
+        if hospitals: st.dataframe(pd.DataFrame(hospitals),use_container_width=True,hide_index=True)
+        st.caption("Hospital names and capacity are illustrative, not verified live availability.")
+
+def live_operations_page():
+    st.markdown('<div class="hero"><div class="eyebrow">CITY NETWORK · ROUTE INTELLIGENCE</div><h1>Live Operations Map</h1><p>Illustrative district map. Routes use the Python Dijkstra implementation, not live traffic.</p></div>',unsafe_allow_html=True)
+    coords={"Saddar":(24.8615,67.0099),"Clifton":(24.8138,67.0305),"DHA":(24.80,67.05),"PECHS":(24.867,67.063),"Gulshan":(24.926,67.09),"Gulistan-e-Johar":(24.92,67.13),"North Nazimabad":(24.94,67.03),"Liaquatabad":(24.90,67.04),"Korangi":(24.83,67.13),"Malir":(24.89,67.20)}
+    a,b=st.columns([1.6,1])
+    with a:
+        fmap=folium.Map(location=[24.88,67.05],zoom_start=10,tiles="CartoDB dark_matter")
+        for u,v,w in ROADS:
+            if u in coords and v in coords: folium.PolyLine([coords[u],coords[v]],color="#36d9b0",weight=3,opacity=.7,tooltip=f"{u} to {v}: {w} illustrative min").add_to(fmap)
+        for name,point in coords.items(): folium.CircleMarker(point,radius=7,color="#7df3d2",fill=True,fill_color="#16bd91",tooltip=name).add_to(fmap)
+        st_folium(fmap,height=470,width=None,key="operations_network_map")
+    with b:
+        st.subheader("Route planner · Dijkstra")
+        start=st.selectbox("Origin",LOCATIONS,index=0,key="ops_route_start")
+        end=st.selectbox("Destination",LOCATIONS,index=len(LOCATIONS)-1,key="ops_route_end")
+        if st.button("Calculate shortest route",type="primary"):
+            distance,path=build_graph().dijkstra(start,end); st.session_state["ops_route_result"]={"distance":distance,"path":path}
+        result=st.session_state.get("ops_route_result")
+        if result:
+            st.metric("Estimated sample travel time",f"{result['distance']} min" if result["path"] else "No route")
+            if result["path"]: st.success(" → ".join(result["path"]))
+        st.warning("No live GPS, traffic, road closures or real dispatch.")
+        st.write("Network vertices:",", ".join(LOCATIONS))
+    st.subheader("Weighted road edges")
+    st.dataframe(pd.DataFrame([{"From":u,"To":v,"Illustrative minutes":w} for u,v,w in ROADS]),use_container_width=True,hide_index=True)
+
+def analytics_page():
+    st.markdown('<div class="hero"><div class="eyebrow">OPERATIONAL INTELLIGENCE</div><h1>Analytics & Insights</h1><p>Charts generated from the sample incident and resource database.</p></div>',unsafe_allow_html=True)
+    incidents=rows("SELECT type,severity,status,location FROM incidents")
+    resources=rows("SELECT type,status,zone FROM resources")
+    if not incidents: st.info("Submit a sample incident to populate analytics."); return
+    df=pd.DataFrame(incidents); a,b=st.columns(2)
+    with a:
+        st.subheader("Incidents by severity"); fig=px.pie(df,names="severity",hole=.58)
+        fig.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",font_color="#eaf4fb"); st.plotly_chart(fig,use_container_width=True)
+    with b:
+        st.subheader("Incident categories"); counts=df.groupby("type").size().reset_index(name="total")
+        fig=px.bar(counts,x="type",y="total",color="type"); fig.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",showlegend=False); st.plotly_chart(fig,use_container_width=True)
+    c,d=st.columns(2)
+    with c:
+        st.subheader("Workflow status"); counts=df.groupby("status").size().reset_index(name="total")
+        fig=px.bar(counts,x="status",y="total",color="status"); fig.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",showlegend=False); st.plotly_chart(fig,use_container_width=True)
+    with d:
+        st.subheader("Incidents by district"); counts=df.groupby("location").size().reset_index(name="total")
+        fig=px.bar(counts,x="location",y="total"); fig.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)"); st.plotly_chart(fig,use_container_width=True)
+    if resources: st.dataframe(pd.DataFrame(resources).groupby(["type","status"]).size().reset_index(name="units"),use_container_width=True,hide_index=True)
+
+def activity_page():
+    st.markdown('<div class="hero"><div class="eyebrow">TRACEABILITY · AUDIT</div><h1>Activity Log</h1><p>Timestamped actions recorded by the demonstration application.</p></div>',unsafe_allow_html=True)
+    history=rows("SELECT id,incident_id,actor,action,detail,created_at FROM audit ORDER BY id DESC LIMIT 200")
+    if history: st.dataframe(pd.DataFrame(history),use_container_width=True,hide_index=True)
+    else: st.info("No activity has been recorded yet.")
+
+def resources_full_page():
+    st.markdown('<div class="hero"><div class="eyebrow">RESPONSE CAPACITY</div><h1>Resources & Hospitals</h1><p>Manage sample unit availability and inspect the hospital directory.</p></div>',unsafe_allow_html=True)
+    who=user(); t1,t2=st.tabs(["🚑 Response units","🏥 Hospitals"])
+    with t1:
+        data=rows("SELECT * FROM resources ORDER BY type,name")
+        if data: st.dataframe(pd.DataFrame(data),use_container_width=True,hide_index=True)
+        if who and who["role"] in ("Administrator","Dispatcher") and data:
+            selected=st.selectbox("Select unit",[x["id"] for x in data]); current=next(x for x in data if x["id"]==selected)
+            status=st.selectbox("New availability",["Available","Busy","Maintenance"],index=["Available","Busy","Maintenance"].index(current["status"]))
+            if st.button("Update resource status",type="primary"):
+                run("UPDATE resources SET status=? WHERE id=?",(status,selected))
+                run("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(None,who["name"],"Resource status updated",f"{selected}: {status}",stamp()))
+                st.success("Resource updated."); st.rerun()
+        else: st.info("Read-only resource access.")
+    with t2:
+        hospitals=rows("SELECT * FROM hospitals ORDER BY name")
+        if hospitals: st.dataframe(pd.DataFrame(hospitals),use_container_width=True,hide_index=True)
+        st.caption("Sample facilities only; no verified availability.")
+
+def manage_incidents_full():
+    who=user(); st.markdown('<div class="hero"><div class="eyebrow">INCIDENT COMMAND · WORKFLOW</div><h1>Incident Management</h1><p>Verify reports, authorize sample dispatch, progress response workflow and inspect audit history.</p></div>',unsafe_allow_html=True)
+    incidents=rows("SELECT * FROM incidents ORDER BY created_at DESC")
+    if not incidents: st.info("No incidents yet. Use Citizen Portal to create a demonstration report."); return
+    st.dataframe(pd.DataFrame(incidents),use_container_width=True,hide_index=True)
+    selected=st.selectbox("Open incident",[x["id"] for x in incidents]); record=next(x for x in incidents if x["id"]==selected)
+    st.markdown(f"### {record['title']} · {selected}")
+    st.write(f"{record['type']} · {record['location']} · **{record['severity']}** · **{record['status']}**")
+    role=who["role"]
+    if role in ("Administrator","Dispatcher") and record["status"]=="Reported":
+        with st.form("full_verify"):
+            notes=st.text_area("Verification notes","Reviewed for academic demonstration.")
+            verify=st.form_submit_button("Verify incident",type="primary")
+        if verify:
+            run("UPDATE incidents SET status='Verified',workflow_stage='Verified',updated_at=? WHERE id=?",(stamp(),selected))
+            add_audit(selected,who["name"],"Incident verified",notes); st.success("Verified."); st.rerun()
+    if role in ("Administrator","Dispatcher") and record["status"]=="Verified":
+        available=rows("SELECT * FROM resources WHERE status='Available' ORDER BY name")
+        if available:
+            with st.form("full_dispatch"):
+                unit=st.selectbox("Available response unit",[x["id"] for x in available]); rationale=st.text_area("Dispatch rationale")
+                confirm=st.checkbox("I confirm this is a simulated academic dispatch.")
+                dispatch=st.form_submit_button("Authorize simulated dispatch",type="primary")
+            if dispatch:
+                if not confirm or len(rationale.strip())<8: st.error("Confirm simulation and provide rationale.")
+                else:
+                    now=stamp(); run("UPDATE resources SET status='Busy' WHERE id=?",(unit,))
+                    run("UPDATE incidents SET status='Dispatched',workflow_stage='Dispatched',assigned_unit=?,updated_at=? WHERE id=?",(unit,now,selected))
+                    add_audit(selected,who["name"],"Simulated dispatch",f"{unit}: {rationale}"); st.success("Dispatch recorded."); st.rerun()
+        else: st.warning("No available sample units.")
+    stage=record.get("workflow_stage") or ("Dispatched" if record["status"]=="Dispatched" else "Intake")
+    transitions={"Dispatched":["Acknowledged"],"Acknowledged":["En Route"],"En Route":["On Scene"],"On Scene":["Resolved"],"Resolved":["Closed"]}
+    allowed=transitions.get(stage,[])
+    if allowed and (role!="Responder" or allowed[0]!="Closed"):
+        with st.form("workflow_progress"):
+            next_stage=st.selectbox("Next workflow stage",allowed); notes=st.text_area("Action notes")
+            outcome=st.text_area("Outcome / handover"); advance=st.form_submit_button("Record workflow update")
+        if advance:
+            if len(notes.strip())<3 or (next_stage=="Resolved" and len(outcome.strip())<3): st.error("Add notes and a resolution outcome.")
+            else:
+                status={"On Scene":"On Scene","Resolved":"Resolved","Closed":"Closed"}.get(next_stage,record["status"])
+                run("UPDATE incidents SET workflow_stage=?,status=?,updated_at=? WHERE id=?",(next_stage,status,stamp(),selected))
+                add_audit(selected,who["name"],"Workflow: "+next_stage,notes+(" | Outcome: "+outcome if outcome else ""))
+                if next_stage=="Closed" and record.get("assigned_unit"): run("UPDATE resources SET status='Available' WHERE id=?",(record["assigned_unit"],))
+                st.success("Workflow updated."); st.rerun()
+    if role in ("Administrator","Dispatcher"):
+        with st.form("incident_priority"):
+            severity=st.selectbox("Priority",["Critical","High","Medium","Low"],index=["Critical","High","Medium","Low"].index(record["severity"]) if record["severity"] in ["Critical","High","Medium","Low"] else 2)
+            save=st.form_submit_button("Update priority")
+        if save:
+            run("UPDATE incidents SET severity=?,updated_at=? WHERE id=?",(severity,stamp(),selected))
+            add_audit(selected,who["name"],"Priority updated",severity); st.success("Priority updated."); st.rerun()
+    st.subheader("Incident details"); st.write(record.get("description") or "No description.")
+    if record.get("latitude") is not None: st.caption(f"Map coordinates: {record['latitude']}, {record['longitude']}")
+    history=rows("SELECT actor,action,detail,created_at FROM audit WHERE incident_id=? ORDER BY id",(selected,))
+    if history: st.subheader("Audit history"); st.dataframe(pd.DataFrame(history),use_container_width=True,hide_index=True)
+
+def settings_page():
+    st.markdown('<div class="hero"><div class="eyebrow">WORKSPACE CONFIGURATION</div><h1>Settings & Security</h1><p>Application identity, deployment notes and security limitations.</p></div>',unsafe_allow_html=True)
+    st.write({"name":user()["name"] if user() else "Public visitor","role":user()["role"] if user() else "Public","database":DB.name,"environment":"Academic demonstration"})
+    st.warning("Academic demo only: demo credentials, no production password lifecycle, no login rate limiting and no managed persistent database.")
+    st.markdown("- Never submit real citizen, medical, contact or emergency information.\\n- Do not reuse demo passwords.\\n- Configure private secrets and a managed database before any real deployment.\\n- This app does not contact emergency agencies.")
+
 with st.sidebar:
     st.markdown("<div style=\"display:flex;align-items:center;gap:10px;margin:4px 0 8px\"><span style=\"font-size:30px;filter:drop-shadow(0 0 12px #16c99a)\">🛡️</span><span style=\"font-family:Space Grotesk;font-size:23px;font-weight:800;color:#eefbff\">URBAN<span style=\"color:#36e2ac\">SHIELD</span></span></div>",unsafe_allow_html=True)
     st.caption("Python-first emergency response simulation")
-    page=st.radio("Navigation",["🏠  Overview","🌐  Citizen Portal","🚨  Incident Management","⚡  DSA Laboratory","🚑  Resources","🗄️  Database Explorer"],label_visibility="collapsed")
+    page=st.radio("Navigation",["🏠  Overview","🌐  Citizen Portal","🗺️  Live Operations","🚨  Incident Management","🚑  Resources","📊  Analytics","🕘  Activity Log","⚡  DSA Laboratory","🗄️  Database Explorer","⚙️  Settings"],label_visibility="collapsed")
     st.divider()
     if user():
         st.write("**"+user()["name"]+"**"); st.caption(user()["role"])
@@ -325,10 +520,22 @@ elif page=="DSA Laboratory": dsa_lab()
 elif page=="Overview":
     if user(): overview()
     else: login()
-elif page=="Incident Management":
-    if user(): manage_incidents()
+elif page=="Live Operations":
+    if user(): live_operations_page()
     else: st.warning("Sign in to access operations."); login()
-elif page=="Resources": resources_page()
+elif page=="Incident Management":
+    if user(): manage_incidents_full()
+    else: st.warning("Sign in to access operations."); login()
+elif page=="Resources":
+    if user(): resources_full_page()
+    else: st.warning("Sign in to access resources."); login()
+elif page=="Analytics":
+    if user(): analytics_page()
+    else: st.warning("Sign in to access analytics."); login()
+elif page=="Activity Log":
+    if user(): activity_page()
+    else: st.warning("Sign in to access the audit log."); login()
+elif page=="Settings": settings_page()
 elif page=="Database Explorer":
     if user(): database_page()
     else: st.warning("Sign in to access the database explorer."); login()
