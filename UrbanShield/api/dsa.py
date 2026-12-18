@@ -8,9 +8,9 @@ from fastapi import APIRouter, Header, HTTPException
 from typing import Optional
 
 from .main import auth, db
-from ..backend.data import ROADS, LOCATIONS
-from ..backend.algorithms.graph import Graph
-from ..backend.structures.linked_list import SinglyLinkedList
+from backend.data import ROADS, LOCATIONS
+from backend.algorithms.graph import Graph
+from backend.structures.linked_list import SinglyLinkedList
 
 router = APIRouter(prefix="/api/dsa", tags=["Python DSA Laboratory"])
 
