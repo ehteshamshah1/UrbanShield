@@ -12,7 +12,7 @@ DB=Path(os.getenv("URBANSHIELD_DB",Path(__file__).resolve().parents[1]/"urbanshi
 app=FastAPI(title="UrbanShield Operations API",version="1.0")
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http://localhost:5173").split(","),allow_methods=["*"],allow_headers=["*"])
 TOKENS={}
-LOGIN_FAILURES=defaultdict(deque)
+LOGIN_ATTEMPTS=defaultdict(deque)
 PUBLIC_REPORTS=defaultdict(deque)
 TOKEN_TTL_SECONDS=8*60*60
 def client_key(request:Request):
@@ -69,11 +69,8 @@ class PatchIncident(BaseModel):
 def health():return {"status":"ok","mode":"DEMO"}
 @app.post("/api/auth/login")
 def login(x:Login,request:Request):
- key=client_key(request);u=USERS.get(x.username.lower())
- if not u or not secrets.compare_digest(u[0],x.password):
-  enforce_window(LOGIN_FAILURES,key,8,900,"Too many failed sign-in attempts. Try again in 15 minutes.")
-  raise HTTPException(401,"Invalid username or password")
- LOGIN_FAILURES.pop(key,None)
+ key=client_key(request);enforce_window(LOGIN_ATTEMPTS,key,12,900,"Too many sign-in attempts. Try again in 15 minutes.");u=USERS.get(x.username.lower())
+ if not u or not secrets.compare_digest(u[0],x.password):raise HTTPException(401,"Invalid username or password")
  t=secrets.token_urlsafe(32);TOKENS[t]={"username":x.username.lower(),"name":u[1],"role":u[2],"expires_at":time.time()+TOKEN_TTL_SECONDS}
  return {"token":t,"user":TOKENS[t]}
 @app.get("/api/auth/me")
@@ -113,7 +110,8 @@ def resources(authorization:Optional[str]=Header(None)):
  with db() as c:return [dict(x) for x in c.execute("SELECT * FROM resources ORDER BY type,name")]
 @app.patch("/api/resources/{rid}")
 def resource(rid:str,status:str,authorization:Optional[str]=Header(None)):
- auth(authorization)
+ u=auth(authorization)
+ if u["role"] not in {"Administrator","Dispatcher"}:raise HTTPException(403,"Dispatcher authorization required")
  if status not in ["Available","Busy","Maintenance"]:raise HTTPException(400,"Invalid status")
  with db() as c:
   if not c.execute("UPDATE resources SET status=? WHERE id=?",(status,rid)).rowcount:raise HTTPException(404,"Resource not found")
@@ -158,7 +156,8 @@ def citizen_report(x:CitizenReport):
  return {"reference":i,"status":"Reported","message":"Your report has been submitted to the demonstration operations desk."}
 
 @app.get("/api/public/reports/{reference}")
-def track_citizen_report(reference:str,phone:str):
+def track_citizen_report(reference:str,phone:str,request:Request):
+ enforce_window(PUBLIC_REPORTS,client_key(request),15,900,"Too many tracking attempts. Please try again later.")
  with db() as c:
   row=c.execute("SELECT id,title,type,status,location,created_at,updated_at FROM incidents WHERE id=? AND reporter_phone=?",(reference.upper(),phone)).fetchone()
  if not row:raise HTTPException(404,"No report found for that reference and phone number")
