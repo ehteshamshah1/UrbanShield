@@ -225,6 +225,67 @@ h3 { color:#dce9f8!important; }
 .page-intro{color:#a9bad0;font-size:.94rem;margin:-8px 0 18px;max-width:900px}
 @media(max-width:850px){.workflow-grid{grid-template-columns:1fr}}
 
+
+/* UrbanShield application redesign — clear hierarchy, quieter surfaces, strong actions */
+:root{--app-bg:#f3f6fa;--app-ink:#17263b;--app-muted:#63748a;--app-line:#dce4ed;--app-blue:#145b8f;--app-red:#c43c4b}
+.stApp{background:#f3f6fa!important;color:#17263b!important}
+[data-testid="stAppViewContainer"]{background:#f3f6fa!important}
+[data-testid="stHeader"]{background:rgba(243,246,250,.94)!important}
+.block-container{max-width:1540px!important;padding:1.1rem 2rem 2.4rem!important}
+h1,h2,h3,h4,.stMarkdown{color:#17263b}
+h1{font-size:2rem!important;font-weight:750!important;letter-spacing:-.04em!important}
+h2{font-size:1.35rem!important;font-weight:750!important}
+h3{font-size:1.03rem!important;font-weight:750!important}
+p{color:#52647a}
+[data-testid="stSidebar"]{background:#10243a!important;border-right:1px solid #203c57!important}
+[data-testid="stSidebar"] *{color:#e6eef7}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{color:#9db1c7!important}
+[data-testid="stSidebar"] [data-testid="stRadio"]>label{color:#8fb6d4!important;font-size:.68rem!important;letter-spacing:.13em!important}
+[data-testid="stSidebar"] [role="radiogroup"] label{padding:.66rem .8rem!important;margin:.18rem 0!important;border-radius:10px!important;border:1px solid transparent!important}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){background:#1b3b57!important;border:1px solid #315d7c!important;border-left:3px solid #45c4b4!important}
+[data-testid="stSidebar"] [role="radiogroup"] label p{color:#dce8f4!important;font-weight:650!important}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p{color:#fff!important}
+.app-brand{padding:12px 4px 18px!important}
+.app-brand-mark{background:#174b59!important;color:#74e2d4!important}
+.app-brand-name{font-size:1.18rem!important}
+.command-topbar{background:#fff!important;border:1px solid #dce4ed!important;border-radius:12px!important;color:#66768a!important;box-shadow:0 2px 8px rgba(20,40,60,.035)!important}
+.command-topbar .brand{color:#1c344d!important}
+.command-topbar .live{color:#087f70!important}
+.command-masthead,.hero{background:#fff!important;border:1px solid #dce4ed!important;border-radius:16px!important;box-shadow:0 4px 18px rgba(24,48,72,.045)!important;padding:22px 25px!important}
+.command-masthead:after,.hero:after{display:none!important}
+.command-masthead h1{color:#17263b!important;font-size:1.9rem!important}
+.command-masthead p,.hero p{color:#66768a!important}
+.command-masthead .eyebrow,.eyebrow{color:#087f70!important}
+.command-masthead .masthead-status{background:#e8f6f3!important;color:#087f70!important;border:1px solid #bde5dc!important}
+.pill{background:#e8f6f3!important;color:#087f70!important;border:1px solid #bde5dc!important;box-shadow:none!important}
+.page-intro{color:#63748a!important;margin:0 0 18px!important}
+.purpose-strip{background:#edf6fa!important;border:1px solid #d5e8f0!important;color:#42586c!important}
+.purpose-strip b{color:#145b8f!important}
+.workflow-grid{gap:14px!important}
+.workflow-card,.section-card{background:#fff!important;border:1px solid #dce4ed!important;border-radius:14px!important;box-shadow:0 3px 12px rgba(24,48,72,.035)!important}
+.workflow-card{min-height:132px!important}
+.workflow-card .step{color:#087f70!important}
+.workflow-card h3{color:#1c344d!important}
+.workflow-card p{color:#63748a!important}
+div[data-testid="stMetric"]{background:#fff!important;border:1px solid #dce4ed!important;border-radius:13px!important;box-shadow:0 3px 12px rgba(24,48,72,.035)!important;padding:15px 17px!important}
+div[data-testid="stMetric"]:hover{transform:none!important;border-color:#b9d6df!important}
+div[data-testid="stMetricLabel"] p{color:#63748a!important}
+div[data-testid="stMetricValue"]{color:#17263b!important;font-size:1.75rem!important}
+div[data-testid="stMetricDelta"]{color:#087f70!important}
+.stButton>button,.stFormSubmitButton>button{background:#145b8f!important;color:#fff!important;border:1px solid #145b8f!important;border-radius:9px!important;min-height:2.65rem!important;font-weight:700!important;box-shadow:0 2px 5px rgba(20,91,143,.12)!important}
+.stButton>button:hover,.stFormSubmitButton>button:hover{background:#0f486f!important;border-color:#0f486f!important;transform:translateY(-1px)!important}
+.stButton>button:focus,.stFormSubmitButton>button:focus{outline:3px solid rgba(20,91,143,.2)!important}
+.stTextInput input,.stTextArea textarea,.stNumberInput input,.stSelectbox [data-baseweb="select"]>div,.stMultiSelect [data-baseweb="select"]>div{background:#fff!important;color:#17263b!important;border:1px solid #cbd7e3!important;border-radius:9px!important}
+[data-testid="stTabs"] [role="tab"]{background:#eaf0f5!important;color:#52647a!important;border:1px solid #dce4ed!important;border-radius:8px 8px 0 0!important}
+[data-testid="stTabs"] [aria-selected="true"]{background:#fff!important;color:#145b8f!important;border-color:#cbd7e3!important}
+[data-testid="stExpander"]{background:#fff!important;border:1px solid #dce4ed!important;border-radius:12px!important}
+[data-testid="stDataFrame"],[data-testid="stTable"]{background:#fff!important;border:1px solid #dce4ed!important;border-radius:12px!important;box-shadow:none!important}
+[data-testid="stPlotlyChart"]{background:#fff!important;border:1px solid #e1e8ef!important;border-radius:12px!important}
+[data-testid="stForm"]{background:#fff!important;border:1px solid #dce4ed!important;border-radius:14px!important}
+[data-testid="stAlert"]{border-radius:10px!important}
+hr{border-color:#dce4ed!important}
+.small-muted{color:#8ea1b5!important}
+@media(max-width:700px){.block-container{padding:1rem!important}.command-topbar{gap:7px!important}.command-masthead{padding:18px!important}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -361,49 +422,60 @@ critical=sum(1 for x in incidents if x["severity"]=="Critical")
 open_count=sum(1 for x in incidents if x["status"]=="Open")
 
 if page=="Overview":
-    st.markdown("""<div class='hero'><span class='pill'>OPERATIONS HOME</span>
-    <h2 style='margin:12px 0 5px'>Welcome to your response workspace.</h2>
-    <p>UrbanShield is an academic prototype that demonstrates how city maps, route algorithms and structured incident records can support an emergency-response workflow.</p></div>""",unsafe_allow_html=True)
-    st.markdown("<div class='purpose-strip'><b>How to use this workspace:</b> Start with the city map to explore mapped places, register a sample incident in the Incident Desk, then compare routes in the Route Network. Use the DSA Workbench to inspect the algorithms behind the workflow.</div>",unsafe_allow_html=True)
-    st.subheader("Start a task")
     st.markdown("""
-    <div class="workflow-grid">
-      <div class="workflow-card"><div class="step">01 · EXPLORE</div><h3>Karachi Live Map</h3><p>Inspect the city basemap and community-mapped hospitals, clinics, police and fire facilities.</p></div>
-      <div class="workflow-card"><div class="step">02 · RECORD</div><h3>Incident Desk</h3><p>Create a demonstration incident and see how the application stores and searches its record.</p></div>
-      <div class="workflow-card"><div class="step">03 · ANALYZE</div><h3>Route Network</h3><p>Run graph traversal and Dijkstra on the sample road network to understand route selection.</p></div>
+    <div class="hero">
+      <span class="pill">OPERATIONS WORKSPACE</span>
+      <h2 style="margin:12px 0 5px">Good evening. Your city response workspace is ready.</h2>
+      <p>One place to inspect Karachi, register a simulated incident, review facilities and test response routes.</p>
     </div>
     """,unsafe_allow_html=True)
-    q1,q2,q3=st.columns(3)
-    q1.button("Open city map  →",use_container_width=True,on_click=navigate_to,args=("Karachi Live Map",))
-    q2.button("Register incident  →",use_container_width=True,on_click=navigate_to,args=("Incident Command",))
-    q3.button("Analyze routes  →",use_container_width=True,on_click=navigate_to,args=("City Network & Routes",))
+    st.markdown("<div class='purpose-strip'><b>Operational flow</b> &nbsp; 1. Locate the event &nbsp; → &nbsp; 2. Record the incident &nbsp; → &nbsp; 3. Review facilities &nbsp; → &nbsp; 4. Analyze a route. <br><span class='small-muted'>This is an academic simulation; it does not contact emergency services or dispatch responders.</span></div>",unsafe_allow_html=True)
+
+    st.subheader("Operations at a glance")
     c1,c2,c3,c4=st.columns(4)
-    c1.metric("City locations",len(LOCATIONS),"Graph vertices")
-    c2.metric("Road connections",len(ROADS),"Undirected edges")
-    c3.metric("Registered incidents",len(incidents),"Hash Table + Linked List")
-    c4.metric("Open incidents",open_count,"Current session")
-    left,right=st.columns([1.55,1])
+    c1.metric("Open incidents",open_count,"Current session")
+    c2.metric("Critical incidents",critical,"Requires review" if critical else "None recorded")
+    c3.metric("Mapped road nodes",len(LOCATIONS),"Illustrative graph")
+    c4.metric("Registered incidents",len(incidents),"Session records")
+
+    st.subheader("Choose an operation")
+    st.caption("Each workspace has one clear job. Select a task to open its working screen.")
+    cards=st.columns(3)
+    with cards[0]:
+        st.markdown("<div class='workflow-card'><div class='step'>01 / CITY INTELLIGENCE</div><h3>Explore Karachi</h3><p>Open the real basemap, inspect community-mapped facilities and estimate a road route.</p></div>",unsafe_allow_html=True)
+        st.button("Open Karachi map  →",key="home_open_map",use_container_width=True,on_click=navigate_to,args=("Karachi Live Map",))
+    with cards[1]:
+        st.markdown("<div class='workflow-card'><div class='step'>02 / INCIDENT MANAGEMENT</div><h3>Incident desk</h3><p>Create a demo incident, search its ID and review the session incident register.</p></div>",unsafe_allow_html=True)
+        st.button("Open incident desk  →",key="home_open_incidents",use_container_width=True,on_click=navigate_to,args=("Incident Command",))
+    with cards[2]:
+        st.markdown("<div class='workflow-card'><div class='step'>03 / ROUTE ANALYSIS</div><h3>Route network</h3><p>Compare connected areas and run Dijkstra on the sample road graph.</p></div>",unsafe_allow_html=True)
+        st.button("Open route analysis  →",key="home_open_routes",use_container_width=True,on_click=navigate_to,args=("City Network & Routes",))
+
+    left,right=st.columns([1.35,1])
     with left:
-        st.subheader("Urban road network")
+        st.subheader("City connectivity")
         st.plotly_chart(make_network(),use_container_width=True,config={"displayModeBar":False})
-        st.caption("Schematic network only — node positions are illustrative, not real map coordinates.")
+        st.caption("Schematic graph for DSA demonstration. Lines and travel weights are not live road conditions.")
     with right:
-        st.subheader("Incident snapshot")
+        st.subheader("Incident register")
         if incidents:
             df=pd.DataFrame(incidents)
-            st.dataframe(df[["id","type","location","severity","status"]].tail(7),hide_index=True,use_container_width=True)
+            st.dataframe(df[["id","type","location","severity","status"]].tail(8),hide_index=True,use_container_width=True)
             counts=df["severity"].value_counts().rename_axis("Severity").reset_index(name="Incidents")
-            st.plotly_chart(px.pie(counts,names="Severity",values="Incidents",hole=.65,
-                color="Severity",color_discrete_map={k:severity_color(k) for k in ["Critical","High","Medium","Low"]})
-                .update_layout(height=250,margin=dict(t=10,b=10,l=5,r=5),paper_bgcolor="rgba(0,0,0,0)",
-                font_color="#dce8f8",legend=dict(orientation="h",y=-.15)),use_container_width=True)
+            pie=px.pie(counts,names="Severity",values="Incidents",hole=.68,color="Severity",
+                color_discrete_map={k:severity_color(k) for k in ["Critical","High","Medium","Low"]})
+            pie.update_layout(height=250,margin=dict(t=10,b=10,l=5,r=5),paper_bgcolor="rgba(0,0,0,0)",
+                font_color="#52647a",legend=dict(orientation="h",y=-.15))
+            st.plotly_chart(pie,use_container_width=True)
         else:
-            st.info("No incidents in this session yet. Open Incident Command to register a demo incident.")
-    st.subheader("System capabilities")
+            st.info("No incident has been registered in this session.")
+            st.button("Create the first incident  →",key="home_first_incident",use_container_width=True,
+                      on_click=navigate_to,args=("Incident Command",))
+    st.subheader("Engineering workbench")
     a,b,c=st.columns(3)
-    a.markdown("**🕸️ Graph algorithms**\n\nBFS · DFS · Dijkstra shortest-time route")
-    b.markdown("**⚡ Fast record lookup**\n\nCustom Hash Table · Separate chaining")
-    c.markdown("**🌳 Structured directories**\n\nBST · Linked List · Binary Search")
+    a.markdown("**Graph algorithms**  \nBFS · DFS · Dijkstra")
+    b.markdown("**Incident indexing**  \nCustom Hash Table · Separate chaining")
+    c.markdown("**Record structures**  \nLinked List · BST · Binary Search")
 
 elif page=="Karachi Live Map":
     st.markdown("<p class='page-intro'>Purpose: explore Karachi geographically and inspect community-mapped public-safety and medical facilities. Use the route planner for a road-network estimate between two coordinates.</p>",unsafe_allow_html=True)
@@ -417,9 +489,9 @@ elif page=="City Network & Routes":
         start=st.selectbox("Origin",LOCATIONS,index=0,key="route_origin")
     with r:
         destination=st.selectbox("Destination",LOCATIONS,index=5,key="route_destination")
-    if st.button("Calculate shortest-time route",use_container_width=False):
+    if st.button("Calculate shortest-time route",use_container_width=False,key="calculate_graph_route"):
         distance,path=graph.dijkstra(start,destination)
-        st.session_state.route_result={"distance":distance,"path":path,"start":start,"end":destination}
+        st.session_state.route_result={"distance":distance,"path":path,"start":start,"end":destination}\n        st.toast("Shortest path calculated.", icon="🧭")
     result=st.session_state.route_result
     route=result["path"] if result and result["start"]==start and result["end"]==destination else None
     if result and route:
@@ -460,7 +532,7 @@ elif page=="Incident Command":
         st.metric("Linked List nodes",len(st.session_state.incident_history))
         st.caption("Hash Table supports key-based lookup; Linked List preserves the order in which incidents were appended.")
         query=st.text_input("Search incident ID",placeholder="US-101")
-        if st.button("Search Hash Table",use_container_width=True):
+        if st.button("Search Hash Table",use_container_width=True,key="search_incident_hash"):
             found=st.session_state.incident_table.get(query.strip().upper())
             if found: st.success("Record found"); st.json(found)
             else: st.warning("No matching incident ID.")
@@ -489,7 +561,7 @@ elif page=="Hospital Directory":
     with left:
         st.subheader("BST lookup")
         bst_id=st.number_input("Hospital ID to find with BST",min_value=1,step=1,value=101,key="bst_lookup")
-        if st.button("Search BST"):
+        if st.button("Search BST",key="search_hospital_bst"):
             found=bst.search(int(bst_id))
             if found: st.success(f"Found: {found['name']} · {found['location']}"); st.json(found)
             else: st.warning("Hospital ID not found.")
@@ -498,7 +570,7 @@ elif page=="Hospital Directory":
         st.subheader("Binary Search")
         sorted_ids=sorted(h["id"] for h in HOSPITALS)
         bs_id=st.number_input("Hospital ID to find with Binary Search",min_value=1,step=1,value=109,key="bs_lookup")
-        if st.button("Search sorted IDs"):
+        if st.button("Search sorted IDs",key="search_hospital_binary"):
             idx=binary_search(sorted_ids,int(bs_id))
             if idx!=-1: st.success(f"Found at sorted array index {idx}.")
             else: st.warning("Hospital ID not found.")
