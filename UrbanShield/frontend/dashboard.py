@@ -21,7 +21,8 @@ from backend.structures.hash_table import HashTable
 from backend.structures.bst import BinarySearchTree
 from backend.structures.linked_list import SinglyLinkedList
 from backend.algorithms.binary_search import binary_search
-from backend.algorithms.complexity import benchmark_searches\nfrom frontend.karachi_live_map import render_karachi_map
+from backend.algorithms.complexity import benchmark_searches
+from frontend.karachi_live_map import render_karachi_map
 
 st.set_page_config(
     page_title="UrbanShield | Emergency Intelligence",
@@ -358,7 +359,10 @@ if page=="Overview":
     b.markdown("**⚡ Fast record lookup**\n\nCustom Hash Table · Separate chaining")
     c.markdown("**🌳 Structured directories**\n\nBST · Linked List · Binary Search")
 
-elif page=="Karachi Live Map":\n    render_karachi_map()\n\nelif page=="City Network & Routes":
+elif page=="Karachi Live Map":
+    render_karachi_map()
+
+elif page=="City Network & Routes":
     st.markdown("Find a minimum-travel-time path through the simulated road network.")
     l,r=st.columns([1.5,1])
     with l:
