@@ -21,7 +21,7 @@ from backend.structures.hash_table import HashTable
 from backend.structures.bst import BinarySearchTree
 from backend.structures.linked_list import SinglyLinkedList
 from backend.algorithms.binary_search import binary_search
-from backend.algorithms.complexity import benchmark_searches
+from backend.algorithms.complexity import benchmark_searches\nfrom frontend.karachi_live_map import render_karachi_map
 
 st.set_page_config(
     page_title="UrbanShield | Emergency Intelligence",
@@ -290,11 +290,11 @@ with st.sidebar:
     st.caption("Urban emergency response prototype")
     st.divider()
     page=st.radio("NAVIGATION",[
-        "Overview","City Network & Routes","Incident Command","Hospital Directory","DSA Lab"
+        "Overview","Karachi Live Map","City Network & Routes","Incident Command","Hospital Directory","DSA Lab"
     ],label_visibility="visible")
     st.divider()
     st.markdown("<span class='pill'>● SIMULATION MODE</span>",unsafe_allow_html=True)
-    st.markdown("<p class='small-muted'>Karachi demonstration dataset<br>Not connected to live emergency services.</p>",unsafe_allow_html=True)
+    st.markdown("<p class='small-muted'>OpenStreetMap city basemap · OSM facility data · OSRM routing demo<br>Not for real emergency dispatch.</p>",unsafe_allow_html=True)
 
 # ------------------------------- Header -----------------------------------
 st.markdown("""
@@ -305,7 +305,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 page_descriptions = {
-    "Overview": "Command overview · City network intelligence and response snapshot",
+    "Overview": "Command overview · City network intelligence and response snapshot",\n    "Karachi Live Map": "Real Karachi basemap · OpenStreetMap facilities · OSRM road routing",
     "City Network & Routes": "Graph intelligence · BFS, DFS and shortest illustrative travel-time routes",
     "Incident Command": "Incident operations · Register, search and inspect simulated records",
     "Hospital Directory": "Hospital index · Binary Search Tree and Binary Search demonstrations",
@@ -358,7 +358,7 @@ if page=="Overview":
     b.markdown("**⚡ Fast record lookup**\n\nCustom Hash Table · Separate chaining")
     c.markdown("**🌳 Structured directories**\n\nBST · Linked List · Binary Search")
 
-elif page=="City Network & Routes":
+elif page=="Karachi Live Map":\n    render_karachi_map()\n\nelif page=="City Network & Routes":
     st.markdown("Find a minimum-travel-time path through the simulated road network.")
     l,r=st.columns([1.5,1])
     with l:
