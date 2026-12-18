@@ -1,58 +1,55 @@
 # UrbanShield
-**Intelligent Urban Emergency & Disaster Response System**
+**Map-based Urban Emergency & Disaster Response Management — Academic Demonstration**
 
-UrbanShield is a Python-based academic portfolio prototype demonstrating how data structures and algorithms can support a simulated urban emergency-response workflow. The Streamlit dashboard visualizes the DSA implementation.
+UrbanShield is a browser-based React application backed by FastAPI. It demonstrates how Data Structures and Algorithms (DSA) and Database Systems concepts can support a simulated emergency response workflow.
 
-## Technology stack
-- Python — application logic and DSA implementation
-- Streamlit — interactive web dashboard
-- Pandas — tabular data handling
-- Plotly — interactive charts and network visualization
+## Main workspaces
+- **Citizen Portal** — public incident intake, interactive OpenStreetMap pin selection, report tracking and hospital directory.
+- **Operations Console** — incident review, verification, unit dispatch authorization, responder workflow and audit history.
+- **DSA Laboratory** — priority heap, hash map lookup, BFS, DFS, Dijkstra shortest path and linked-list teaching visualization.
+- **Database Explorer** — table/column browser and administrator-only read-only SQL console.
 
-## Project structure
-```text
-UrbanShield/
-├── frontend/                 # Streamlit user interface
-│   └── dashboard.py
-├── backend/                  # Application logic and DSA implementation
-│   ├── main.py
-│   ├── data.py
-│   ├── algorithms/            # Graph, BFS, DFS, Dijkstra, Binary Search
-│   └── structures/            # Hash Table, BST, Linked List
-├── data/                     # Reserved for external dataset files
-├── tests/                    # Unit tests
-├── docs/                     # Project documentation and report notes
-├── requirements.txt
-└── README.md
-```
+## Technology
+- React + Vite + Leaflet for the browser interface.
+- FastAPI + Python for API and DSA services.
+- SQLite database, stored locally during development and on a persistent Render disk in the deployment blueprint.
+- OpenStreetMap tiles for interactive map selection.
 
-## Run on Windows
-Open terminal in the project root (same folder as requirements.txt), then run:
+## Local run (Windows PowerShell)
+Start the API in PowerShell window 1:
 ```powershell
+cd UrbanShield
 python -m pip install -r requirements.txt
-python -m streamlit run frontend/dashboard.py
-```
-Dashboard URL: `http://localhost:8501`
-
-## Run CLI
-```powershell
-python -m backend.main
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-## Run tests
+Start the frontend in PowerShell window 2:
 ```powershell
-python -m unittest discover -s tests -v
+cd web
+npm install
+npm run dev
 ```
+Open `http://localhost:5173` for staff login and `http://localhost:5173/citizen` for public citizen reporting.
+
+Local academic demo credentials:
+- Administrator: `admin / Shield@2026`
+- Dispatcher: `dispatcher / Dispatch@2026`
+- Responder: `responder / Rescue@2026`
+
+## Database location
+The local SQLite file is `UrbanShield/urbanshield.db`. It is created automatically on first API start. The Database Explorer provides schema inspection and read-only SQL queries for administrators. Never delete this file if you need to preserve local test data.
 
 ## DSA concepts demonstrated
-- Graph: adjacency list, BFS, DFS and Dijkstra shortest path
-- Hash Table: separate chaining, lookup, deletion and resizing
-- Binary Search Tree: insertion, search and traversals
-- Singly Linked List: incident history operations
-- Binary Search: iterative search over sorted hospital IDs
-- Complexity: Big-O reference and linear-vs-binary benchmark
+- Binary heap / priority queue: rank incident handling by severity.
+- Hash map: average O(1) lookup by incident reference.
+- Graph: district adjacency representation.
+- BFS / DFS: traverse the road-network graph.
+- Dijkstra: weighted shortest illustrative route calculation.
+- Linked list: model ordered incident activity nodes.
+- Big-O analysis: explain operation costs and trade-offs.
 
-## Limitations
-All Karachi locations, hospital records and road travel times are simulated and illustrative. The route finder calculates shortest illustrative travel time, not the safest route. There is no live traffic, verified hospital availability, hazard scoring, live emergency-service integration or persistent database. Do not use this prototype for real emergency dispatch.
+## Public deployment
+See [DEPLOYMENT.md](DEPLOYMENT.md). The included Render blueprint uses a persistent disk for SQLite; the disk-backed service is paid. Deploy the React frontend to Vercel and configure `VITE_API_URL` to the API URL.
 
-See `docs/REPORT_NOTES.md` for academic report guidance and `docs/RUN_DASHBOARD.txt` for quick-start instructions.
+## Important safety and accuracy limits
+This is an academic simulation, **not a live emergency service**. Sample hospital/resource data, locations and route weights are illustrative. The map pin records the citizen-selected coordinates; it does not validate an address. It does not contact police, ambulance, fire or rescue agencies. FIR status/reference fields are informational only; only authorized police can register an FIR. Do not enter real personal, medical or police case information. Real operational use requires verified data, PostgreSQL or another managed production database, evidence storage, rate limiting, secure identity and role controls, backups, monitoring, privacy/legal review and agency authorization.
