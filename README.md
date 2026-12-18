@@ -11,8 +11,8 @@ UrbanShield is a browser-based React application backed by FastAPI. It demonstra
 
 ## Technology
 - React + Vite + Leaflet for the browser interface.
-- FastAPI + Python for API and DSA services.
-- SQLite database, stored locally during development and on a persistent Render disk in the deployment blueprint.
+- FastAPI + Python for API, OOP models and DSA execution.
+- SQLite relational database for the academic demonstration.
 - OpenStreetMap tiles for interactive map selection.
 
 ## Local run (Windows PowerShell)
@@ -40,16 +40,15 @@ Local academic demo credentials:
 The local SQLite file is `UrbanShield/urbanshield.db`. It is created automatically on first API start. The Database Explorer provides schema inspection and read-only SQL queries for administrators. Never delete this file if you need to preserve local test data.
 
 ## DSA concepts demonstrated
-- Binary heap / priority queue: rank incident handling by severity.
-- Hash map: average O(1) lookup by incident reference.
-- Graph: district adjacency representation.
-- BFS / DFS: traverse the road-network graph.
-- Dijkstra: weighted shortest illustrative route calculation.
-- Linked list: model ordered incident activity nodes.
+- Python `BinaryMinHeap`: rank incident handling by severity.
+- Python `IncidentHashTable`: average O(1) lookup by incident reference.
+- Python `Graph`: district adjacency representation, BFS, DFS and Dijkstra.
+- Python `SinglyLinkedList`: model ordered incident records.
+- The React DSA Laboratory calls the FastAPI endpoint; these core operations execute in Python.
 - Big-O analysis: explain operation costs and trade-offs.
 
 ## Public deployment
-See [DEPLOYMENT.md](DEPLOYMENT.md). The included Render blueprint uses a persistent disk for SQLite; the disk-backed service is paid. Deploy the React frontend to Vercel and configure `VITE_API_URL` to the API URL.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the GitHub-based deployment walkthrough: Netlify hosts the React website and Railway hosts the Python API.
 
 ## Important safety and accuracy limits
 This is an academic simulation, **not a live emergency service**. Sample hospital/resource data, locations and route weights are illustrative. The map pin records the citizen-selected coordinates; it does not validate an address. It does not contact police, ambulance, fire or rescue agencies. FIR status/reference fields are informational only; only authorized police can register an FIR. Do not enter real personal, medical or police case information. Real operational use requires verified data, PostgreSQL or another managed production database, evidence storage, rate limiting, secure identity and role controls, backups, monitoring, privacy/legal review and agency authorization.
