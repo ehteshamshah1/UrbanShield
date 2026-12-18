@@ -166,6 +166,44 @@ hr { border-color:rgba(94,135,174,.22); }
   h1 { font-size:1.75rem!important; }
 }
 
+
+/* Final polish: typography, surfaces, navigation and responsive spacing */
+.stApp, [data-testid="stAppViewContainer"] { color:#e8f0fb; }
+[data-testid="stHeader"] { background:rgba(8,15,27,.72); }
+[data-testid="stSidebar"] .stMarkdown h2 { font-size:1.55rem; letter-spacing:-.04em; }
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color:#91a7bf; }
+[data-testid="stSidebar"] [role="radiogroup"] label p { font-weight:650; }
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p { color:#75f0df!important; }
+.stMarkdown p, .stCaption { line-height:1.65; }
+h2 { margin-top:1.25rem!important; }
+h3 { color:#dce9f8!important; }
+[data-testid="stPlotlyChart"] { background:linear-gradient(145deg,rgba(17,31,49,.45),rgba(10,22,37,.25)); border:1px solid rgba(94,135,174,.15); border-radius:16px; padding:7px; }
+[data-testid="stDataFrame"] { background:rgba(13,27,44,.55); }
+[data-testid="stForm"] { background:linear-gradient(145deg,rgba(19,37,58,.72),rgba(12,25,41,.72)); border:1px solid rgba(94,135,174,.23); border-radius:17px; padding:18px; }
+[data-testid="stMetricDelta"] { font-weight:700; }
+[data-testid="stSelectbox"] label, [data-testid="stTextInput"] label,
+[data-testid="stNumberInput"] label, [data-testid="stTextArea"] label { color:#b8c9dc; font-weight:650; }
+.command-masthead {
+  position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between;
+  gap:18px; padding:22px 25px; margin:3px 0 20px; border-radius:20px;
+  background:linear-gradient(110deg,rgba(18,43,66,.97),rgba(13,29,49,.94) 62%,rgba(10,48,54,.86));
+  border:1px solid rgba(75,190,180,.26); box-shadow:0 15px 38px rgba(0,0,0,.14);
+}
+.command-masthead:after { content:""; position:absolute; width:220px; height:220px; right:-72px; top:-115px;
+  border:1px solid rgba(110,231,216,.17); border-radius:50%;
+  box-shadow:0 0 0 22px rgba(110,231,216,.025),0 0 0 48px rgba(110,231,216,.018); }
+.command-masthead h1 { margin:5px 0 4px!important; font-size:2rem!important; }
+.command-masthead p { color:#a9bad0; margin:0; }
+.command-masthead .eyebrow { margin:0; }
+.command-masthead .masthead-status { z-index:1; white-space:nowrap; border:1px solid rgba(45,212,191,.27);
+  background:rgba(9,35,42,.55); color:#77eadc; border-radius:999px; padding:8px 12px;
+  font-size:.72rem; font-weight:800; letter-spacing:.06em; }
+@media (max-width:700px) {
+  .command-masthead { align-items:flex-start; flex-direction:column; padding:19px; }
+  .command-masthead h1 { font-size:1.65rem!important; }
+  .command-masthead .masthead-status { white-space:normal; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -266,9 +304,23 @@ st.markdown("""
   <span class="live">● SYSTEM ONLINE · SIMULATION</span>
 </div>
 """, unsafe_allow_html=True)
-st.markdown("<div class='eyebrow'>INTELLIGENT URBAN EMERGENCY & DISASTER RESPONSE</div>",unsafe_allow_html=True)
-st.title(page)
-st.markdown("<p class='small-muted'>A Python DSA-powered academic prototype · Simulated Karachi network</p>",unsafe_allow_html=True)
+page_descriptions = {
+    "Overview": "Command overview · City network intelligence and response snapshot",
+    "City Network & Routes": "Graph intelligence · BFS, DFS and shortest illustrative travel-time routes",
+    "Incident Command": "Incident operations · Register, search and inspect simulated records",
+    "Hospital Directory": "Hospital index · Binary Search Tree and Binary Search demonstrations",
+    "DSA Lab": "Algorithm explorer · Data structures, traversal and complexity",
+}
+st.markdown(f"""
+<div class="command-masthead">
+  <div>
+    <div class="eyebrow">INTELLIGENT URBAN EMERGENCY & DISASTER RESPONSE</div>
+    <h1>{page}</h1>
+    <p>{page_descriptions[page]}</p>
+  </div>
+  <div class="masthead-status">● SIMULATION ENVIRONMENT</div>
+</div>
+""", unsafe_allow_html=True)
 
 incidents=get_incidents()
 critical=sum(1 for x in incidents if x["severity"]=="Critical")
