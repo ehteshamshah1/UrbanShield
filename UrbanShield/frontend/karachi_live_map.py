@@ -76,7 +76,7 @@ def render_karachi_map():
         st.warning(f"Live facility lookup is temporarily unavailable: {exc}. The Karachi basemap remains available.")
 
     categories = ["Hospital", "Clinic", "Medical", "Police", "Fire Station"]
-    selected = st.multiselect("Show facilities", categories, default=["Hospital", "Police", "Fire Station"])
+    selected = st.multiselect("Show facilities", categories, default=["Hospital", "Police", "Fire Station"], key="osm_facility_filters")
     shown = [f for f in facilities if f["category"] in selected]
 
     st.markdown("#### Route planner")
@@ -88,27 +88,37 @@ def render_karachi_map():
     with right:
         destinations = [f for f in facilities if f["category"] in ("Hospital","Clinic","Medical")]
         dest_names = [f"{f['name']} · {f['category']}" for f in destinations]
-        chosen = st.selectbox("Destination facility", dest_names) if dest_names else None
+        chosen = st.selectbox("Destination facility", dest_names, key="osm_destination_facility") if dest_names else None
         if chosen:
             dest = destinations[dest_names.index(chosen)]
             st.caption(f"Destination coordinates: {dest['lat']:.5f}, {dest['lon']:.5f}")
         else:
-            dest_lat = st.number_input("Destination latitude", value=24.8730, format="%.6f")
-            dest_lon = st.number_input("Destination longitude", value=67.0300, format="%.6f")
+            dest_lat = st.number_input("Destination latitude", value=24.8730, format="%.6f", key="osm_custom_dest_lat")
+            dest_lon = st.number_input("Destination longitude", value=67.0300, format="%.6f", key="osm_custom_dest_lon")
     if chosen:
         dest_lat, dest_lon = dest["lat"], dest["lon"]
     route_coords = None
-    if st.button("Calculate real road route", type="primary"):
+    if st.button("Calculate real road route", type="primary", key="calculate_osm_road_route"):
         try:
             with st.spinner("Requesting road route from OSRM…"):
                 coords, km, minutes = get_osrm_route(start_lat, start_lon, dest_lat, dest_lon)
             st.session_state["osm_route"] = {"coords": coords, "km": km, "minutes": minutes,
-                                             "destination": chosen or "Custom destination"}
+                                             "destination": chosen or "Custom destination",
+                                             "start_lat": start_lat, "start_lon": start_lon,
+                                             "dest_lat": dest_lat, "dest_lon": dest_lon}
+            st.toast("Road route calculated.", icon="🧭")
         except Exception as exc:
             st.error(f"Routing unavailable: {exc}")
             st.session_state.pop("osm_route", None)
     route = st.session_state.get("osm_route")
+    if route and (route.get("start_lat") != start_lat or route.get("start_lon") != start_lon
+                  or route.get("dest_lat") != dest_lat or route.get("dest_lon") != dest_lon):
+        route = None
+        st.info("Route inputs changed. Calculate again to refresh the route.")
     if route:
+        if st.button("Clear displayed route", key="clear_osm_route"):
+            st.session_state.pop("osm_route", None)
+            st.rerun()
         a, b, c = st.columns(3)
         a.metric("Road distance", f"{route['km']:.1f} km")
         b.metric("Estimated drive", f"{route['minutes']:.0f} min")
@@ -141,5 +151,5 @@ def render_karachi_map():
     if facilities:
         with st.expander("Mapped facilities list"):
             import pandas as pd
-            st.dataframe(pd.DataFrame(shown)[["name","category","lat","lon","address"]],
+            st.dataframe(pd.DataFrame(shown, columns=["name","category","lat","lon","address"]),
                          use_container_width=True, hide_index=True)
