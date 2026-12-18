@@ -194,7 +194,7 @@ def dispatch_incident(iid:str,x:DispatchRequest,authorization:Optional[str]=Head
   if unit["status"]!="Available":raise HTTPException(409,"Selected unit is not available")
   now=stamp()
   c.execute("UPDATE resources SET status='Busy' WHERE id=?",(x.unit_id,))
-  c.execute("UPDATE incidents SET status='Dispatched',assigned_unit=?,updated_at=? WHERE id=?",(x.unit_id,now,iid))
+  c.execute("UPDATE incidents SET status='Dispatched',workflow_stage='Dispatched',assigned_unit=?,updated_at=? WHERE id=?",(x.unit_id,now,iid))
   c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(iid,u["name"],"Unit dispatched",f"{x.unit_id}: {x.rationale}",now))
  return {"message":"Dispatch recorded","incident_id":iid,"unit_id":x.unit_id,"status":"Dispatched","dispatched_at":now}
 
@@ -252,3 +252,17 @@ def db_query(x:ReadQuery,authorization:Optional[str]=Header(None)):
    cur=c.execute(statement);rows=[dict(r) for r in cur.fetchmany(200)]
    return {"columns":[d[0] for d in cur.description or []],"rows":rows,"limited":len(rows)==200}
   except sqlite3.Error as e:raise HTTPException(400,str(e))
+
+class VerifyRequest(BaseModel):
+ notes:str=Field(min_length=5,max_length=500)
+@app.post("/api/incidents/{iid}/verify")
+def verify_incident(iid:str,x:VerifyRequest,authorization:Optional[str]=Header(None)):
+ u=auth(authorization)
+ if u["role"] not in {"Administrator","Dispatcher"}:raise HTTPException(403,"Dispatcher authorization required")
+ with db() as c:
+  row=c.execute("SELECT * FROM incidents WHERE id=?",(iid,)).fetchone()
+  if not row:raise HTTPException(404,"Incident not found")
+  if row["status"]!="Reported":raise HTTPException(409,"Only reported incidents can be verified")
+  now=stamp();c.execute("UPDATE incidents SET status='Verified',workflow_stage='Verified',updated_at=? WHERE id=?",(now,iid))
+  c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(iid,u["name"],"Incident verified",x.notes,now))
+ return {"message":"Incident verified","status":"Verified"}
