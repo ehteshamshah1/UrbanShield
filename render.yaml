@@ -12,6 +12,14 @@ services:
         value: 3.11.9
       - key: URBANSHIELD_DB
         value: /var/data/urbanshield.db
+      - key: APP_ENV
+        value: production
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: DISPATCHER_PASSWORD
+        generateValue: true
+      - key: RESPONDER_PASSWORD
+        generateValue: true
       - key: CORS_ORIGINS
         value: "*"
     disk:
