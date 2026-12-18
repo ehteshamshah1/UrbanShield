@@ -1,0 +1,19 @@
+URBANSHIELD DASHBOARD — WINDOWS QUICK START
+
+1. Extract the ZIP file.
+2. Open the extracted UrbanShield folder in VS Code.
+3. Open PowerShell/Terminal in the UrbanShield root folder (the folder containing requirements.txt).
+4. Install dependencies:
+   python -m pip install -r requirements.txt
+5. Launch the dashboard:
+   python -m streamlit run frontend/dashboard.py
+6. Open http://localhost:8501 if it does not open automatically.
+
+To run the command-line version:
+   python -m backend.main
+
+To run tests:
+   python -m unittest discover -s tests -v
+
+All Karachi locations, hospital records and road travel times are simulated academic data.
+This is not a real emergency dispatch system.

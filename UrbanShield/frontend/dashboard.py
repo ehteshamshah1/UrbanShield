@@ -1,0 +1,330 @@
+"""UrbanShield — interactive Streamlit dashboard.
+All city locations, hospitals, incidents and travel times are simulated academic data.
+"""
+from __future__ import annotations
+
+import streamlit as st
+import pandas as pd
+import plotly.graph_objects as go
+import plotly.express as px
+
+from backend.data import LOCATIONS, ROADS, HOSPITALS
+from backend.main import build_system
+from backend.structures.hash_table import HashTable
+from backend.structures.bst import BinarySearchTree
+from backend.structures.linked_list import SinglyLinkedList
+from backend.algorithms.binary_search import binary_search
+from backend.algorithms.complexity import benchmark_searches
+
+st.set_page_config(
+    page_title="UrbanShield | Emergency Intelligence",
+    page_icon="🛡️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# ------------------------------- Theme ------------------------------------
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root { --bg:#0b1220; --panel:#111c2e; --panel2:#152238; --line:#24344c;
+        --muted:#91a2b9; --text:#edf4ff; --teal:#2dd4bf; --blue:#60a5fa; }
+html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+.stApp { background: radial-gradient(ellipse at 70% 0%, #152a42 0%, #0b1220 45%); color:var(--text); }
+.block-container { padding-top:1.6rem; padding-bottom:2.5rem; max-width:1500px; }
+h1,h2,h3 { font-family:'Space Grotesk',sans-serif; letter-spacing:-.03em; color:#f4f8ff; }
+h1 { font-size:2.2rem!important; }
+[data-testid="stSidebar"] { background:#0a1424; border-right:1px solid #24344c; }
+[data-testid="stSidebar"] * { color:#dce8f8; }
+div[data-testid="stMetric"] { background:linear-gradient(145deg,#14243a,#101b2c); border:1px solid #263951;
+ border-radius:15px; padding:17px 18px; }
+div[data-testid="stMetricLabel"] { color:#91a2b9; }
+div[data-testid="stMetricValue"] { color:#f3f8ff; font-family:'Space Grotesk'; }
+div.stButton > button, div.stFormSubmitButton > button { background:linear-gradient(90deg,#0f9f91,#0b827d);
+ color:white; border:0; border-radius:10px; font-weight:700; min-height:2.7rem; }
+div.stButton > button:hover { background:#14b8a6; color:white; border:0; }
+div[data-testid="stTabs"] button { border-radius:9px; }
+.eyebrow { color:#2dd4bf; font-size:.73rem; letter-spacing:.16em; font-weight:800; text-transform:uppercase; }
+.hero { background:linear-gradient(110deg,rgba(20,43,66,.95),rgba(15,31,51,.72));
+ border:1px solid #2a405b; border-radius:20px; padding:25px 28px; margin-bottom:18px; }
+.hero p { color:#a9bad0; margin-bottom:0; }
+.pill { display:inline-block; border:1px solid #285a60; color:#6ee7d8; background:#103239;
+ border-radius:30px; padding:4px 10px; font-size:.75rem; font-weight:700; }
+.small-muted { color:#91a2b9; font-size:.85rem; }
+.section-card { background:#111c2e; border:1px solid #263951; border-radius:16px; padding:17px 19px; }
+div[data-testid="stDataFrame"] { border:1px solid #263951; border-radius:12px; overflow:hidden; }
+hr { border-color:#24344c; }
+</style>
+""", unsafe_allow_html=True)
+
+# --------------------------- Existing DSA core -----------------------------
+@st.cache_resource
+def get_graph():
+    return build_system()
+
+graph = get_graph()
+bst = BinarySearchTree()
+for hospital in HOSPITALS:
+    bst.insert(hospital["id"], hospital)
+
+if "incident_table" not in st.session_state:
+    st.session_state.incident_table = HashTable()
+if "incident_history" not in st.session_state:
+    st.session_state.incident_history = SinglyLinkedList()
+if "incident_counter" not in st.session_state:
+    st.session_state.incident_counter = 100
+if "route_result" not in st.session_state:
+    st.session_state.route_result = None
+
+def get_incidents():
+    return st.session_state.incident_history.to_list()
+
+def add_incident(location, kind, severity, details):
+    st.session_state.incident_counter += 1
+    incident_id = f"US-{st.session_state.incident_counter}"
+    record = {
+        "id": incident_id, "location": location, "type": kind,
+        "severity": severity, "details": details or "No additional details",
+        "status": "Open",
+    }
+    st.session_state.incident_table.insert(incident_id, record)
+    st.session_state.incident_history.append(record)
+    return incident_id
+
+def severity_color(level):
+    return {"Critical":"#fb7185", "High":"#f97316", "Medium":"#fbbf24", "Low":"#34d399"}.get(level, "#60a5fa")
+
+def make_network(path=None):
+    # Abstract schematic positions for the simulated network, not geographic coordinates.
+    pos = {
+        "Saddar":(0.1,0.56), "Clifton":(0.0,0.15), "DHA":(0.28,0.02),
+        "PECHS":(0.43,0.57), "Gulshan":(0.68,0.72),
+        "Gulistan-e-Johar":(0.91,0.53), "North Nazimabad":(0.35,0.94),
+        "Liaquatabad":(0.62,0.94), "Korangi":(0.40,0.25), "Malir":(0.88,0.12),
+    }
+    route_edges = set()
+    if path and len(path)>1:
+        route_edges = {frozenset((path[i],path[i+1])) for i in range(len(path)-1)}
+    ex, ey, ec, ew, et = [], [], [], [], []
+    for a,b,w in ROADS:
+        x0,y0=pos[a]; x1,y1=pos[b]
+        active=frozenset((a,b)) in route_edges
+        ex += [x0,x1,None]; ey += [y0,y1,None]
+        ec.append("#2dd4bf" if active else "#344963")
+        ew.append(4 if active else 1.5)
+        et.append(f"{a} ↔ {b}: {w} min")
+    # Individual edge traces keep route edges highlighted.
+    fig=go.Figure()
+    for a,b,w in ROADS:
+        x0,y0=pos[a]; x1,y1=pos[b]
+        active=frozenset((a,b)) in route_edges
+        fig.add_trace(go.Scatter(x=[x0,x1],y=[y0,y1],mode="lines",
+            line=dict(color="#2dd4bf" if active else "#344963",width=4 if active else 1.6),
+            hovertemplate=f"{a} ↔ {b}<br>Illustrative travel time: {w} min<extra></extra>",
+            showlegend=False))
+    xs=[pos[n][0] for n in LOCATIONS]; ys=[pos[n][1] for n in LOCATIONS]
+    fig.add_trace(go.Scatter(x=xs,y=ys,mode="markers+text",
+        text=LOCATIONS,textposition="top center",textfont=dict(color="#dce8f8",size=10),
+        marker=dict(size=17,color="#1b9b91",line=dict(color="#8ff5e8",width=1.5)),
+        hovertemplate="%{text}<extra>City node</extra>",showlegend=False))
+    fig.update_layout(height=440,margin=dict(l=10,r=10,t=10,b=10),
+        paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
+        xaxis=dict(visible=False,range=[-0.12,1.08]),yaxis=dict(visible=False,range=[-0.08,1.08],scaleanchor="x"),
+        font=dict(color="#dce8f8"),hoverlabel=dict(bgcolor="#14243a",font_color="white"))
+    return fig
+
+# ------------------------------ Sidebar -----------------------------------
+with st.sidebar:
+    st.markdown("<div class='eyebrow'>UrbanShield / Command Center</div>",unsafe_allow_html=True)
+    st.markdown("## 🛡️ UrbanShield")
+    st.caption("Urban emergency response prototype")
+    st.divider()
+    page=st.radio("NAVIGATION",[
+        "Overview","City Network & Routes","Incident Command","Hospital Directory","DSA Lab"
+    ],label_visibility="visible")
+    st.divider()
+    st.markdown("<span class='pill'>● SIMULATION MODE</span>",unsafe_allow_html=True)
+    st.markdown("<p class='small-muted'>Karachi demonstration dataset<br>Not connected to live emergency services.</p>",unsafe_allow_html=True)
+
+# ------------------------------- Header -----------------------------------
+st.markdown("<div class='eyebrow'>INTELLIGENT URBAN EMERGENCY & DISASTER RESPONSE</div>",unsafe_allow_html=True)
+st.title(page)
+st.markdown("<p class='small-muted'>A Python DSA-powered academic prototype · Simulated Karachi network</p>",unsafe_allow_html=True)
+
+incidents=get_incidents()
+critical=sum(1 for x in incidents if x["severity"]=="Critical")
+open_count=sum(1 for x in incidents if x["status"]=="Open")
+
+if page=="Overview":
+    st.markdown("""<div class='hero'><span class='pill'>COMMAND OVERVIEW</span>
+    <h2 style='margin:12px 0 5px'>See the city. Understand the network. Coordinate the response.</h2>
+    <p>Explore a simulated urban road graph, register incidents, search records and demonstrate core data structures.</p></div>""",unsafe_allow_html=True)
+    c1,c2,c3,c4=st.columns(4)
+    c1.metric("City locations",len(LOCATIONS),"Graph vertices")
+    c2.metric("Road connections",len(ROADS),"Undirected edges")
+    c3.metric("Registered incidents",len(incidents),"Hash Table + Linked List")
+    c4.metric("Open incidents",open_count,"Current session")
+    left,right=st.columns([1.55,1])
+    with left:
+        st.subheader("Urban road network")
+        st.plotly_chart(make_network(),use_container_width=True,config={"displayModeBar":False})
+        st.caption("Schematic network only — node positions are illustrative, not real map coordinates.")
+    with right:
+        st.subheader("Incident snapshot")
+        if incidents:
+            df=pd.DataFrame(incidents)
+            st.dataframe(df[["id","type","location","severity","status"]].tail(7),hide_index=True,use_container_width=True)
+            counts=df["severity"].value_counts().rename_axis("Severity").reset_index(name="Incidents")
+            st.plotly_chart(px.pie(counts,names="Severity",values="Incidents",hole=.65,
+                color="Severity",color_discrete_map={k:severity_color(k) for k in ["Critical","High","Medium","Low"]})
+                .update_layout(height=250,margin=dict(t=10,b=10,l=5,r=5),paper_bgcolor="rgba(0,0,0,0)",
+                font_color="#dce8f8",legend=dict(orientation="h",y=-.15)),use_container_width=True)
+        else:
+            st.info("No incidents in this session yet. Open Incident Command to register a demo incident.")
+    st.subheader("System capabilities")
+    a,b,c=st.columns(3)
+    a.markdown("**🕸️ Graph algorithms**\n\nBFS · DFS · Dijkstra shortest-time route")
+    b.markdown("**⚡ Fast record lookup**\n\nCustom Hash Table · Separate chaining")
+    c.markdown("**🌳 Structured directories**\n\nBST · Linked List · Binary Search")
+
+elif page=="City Network & Routes":
+    st.markdown("Find a minimum-travel-time path through the simulated road network.")
+    l,r=st.columns([1.5,1])
+    with l:
+        start=st.selectbox("Origin",LOCATIONS,index=0,key="route_origin")
+    with r:
+        destination=st.selectbox("Destination",LOCATIONS,index=5,key="route_destination")
+    if st.button("Calculate shortest-time route",use_container_width=False):
+        distance,path=graph.dijkstra(start,destination)
+        st.session_state.route_result={"distance":distance,"path":path,"start":start,"end":destination}
+    result=st.session_state.route_result
+    route=result["path"] if result and result["start"]==start and result["end"]==destination else None
+    if result and route:
+        m1,m2=st.columns(2)
+        m1.metric("Illustrative travel time",f"{result['distance']} min")
+        m2.metric("Stops in route",len(route))
+        st.success("  →  ".join(route))
+    st.plotly_chart(make_network(route),use_container_width=True,config={"displayModeBar":False})
+    st.caption("Highlighted links show the Dijkstra route. Edge weights are illustrative minutes, not live traffic estimates.")
+    with st.expander("Explore graph traversal"):
+        x,y=st.columns(2)
+        traversal_start=st.selectbox("Traversal start node",LOCATIONS,key="traversal_start")
+        x.markdown("**Breadth-First Search (BFS)**")
+        x.code(" → ".join(graph.bfs(traversal_start)))
+        y.markdown("**Depth-First Search (DFS)**")
+        y.code(" → ".join(graph.dfs(traversal_start)))
+    with st.expander("Road adjacency list"):
+        st.json(graph.adjacency)
+
+elif page=="Incident Command":
+    st.markdown("Create simulated incident records and inspect how the custom Hash Table and Linked List store them.")
+    form_col,info_col=st.columns([1,1])
+    with form_col:
+        with st.form("new_incident",clear_on_submit=True):
+            st.subheader("＋ Register incident")
+            loc=st.selectbox("Location",LOCATIONS)
+            kind=st.selectbox("Incident category",["Road accident","Fire","Flood","Medical emergency","Infrastructure","Other"])
+            severity=st.select_slider("Severity",options=["Low","Medium","High","Critical"],value="Medium")
+            details=st.text_area("Incident notes",placeholder="Brief description (optional)",height=90)
+            submit=st.form_submit_button("Create incident record",use_container_width=True)
+        if submit:
+            new_id=add_incident(loc,kind,severity,details)
+            st.success(f"Incident {new_id} created and indexed.")
+    with info_col:
+        st.subheader("Data structure monitor")
+        st.metric("Hash Table load factor",f"{st.session_state.incident_table.load_factor():.2f}")
+        st.metric("Linked List nodes",len(st.session_state.incident_history))
+        st.caption("Hash Table supports key-based lookup; Linked List preserves the order in which incidents were appended.")
+        query=st.text_input("Search incident ID",placeholder="US-101")
+        if st.button("Search Hash Table",use_container_width=True):
+            found=st.session_state.incident_table.get(query.strip().upper())
+            if found: st.success("Record found"); st.json(found)
+            else: st.warning("No matching incident ID.")
+    st.divider()
+    st.subheader("Incident history")
+    if incidents:
+        df=pd.DataFrame(incidents)
+        st.dataframe(df[["id","location","type","severity","status","details"]],hide_index=True,use_container_width=True)
+        st.caption("Records shown above are traversed from the custom Singly Linked List.")
+        with st.expander("Visualize linked-list chain"):
+            chain="HEAD"
+            for record in incidents:
+                chain+=f"  →  [{record['id']}]"
+            chain+="  →  NULL"
+            st.code(chain)
+    else:
+        st.info("No incidents recorded in this browser session.")
+
+elif page=="Hospital Directory":
+    st.markdown("Search the sample hospital directory with the project's Binary Search Tree and Binary Search implementation.")
+    hdf=pd.DataFrame(HOSPITALS)
+    st.dataframe(hdf.rename(columns={"id":"Hospital ID","name":"Hospital","location":"Area","type":"Category"}),
+                 hide_index=True,use_container_width=True)
+    left,right=st.columns(2)
+    with left:
+        st.subheader("BST lookup")
+        bst_id=st.number_input("Hospital ID to find with BST",min_value=1,step=1,value=101,key="bst_lookup")
+        if st.button("Search BST"):
+            found=bst.search(int(bst_id))
+            if found: st.success(f"Found: {found['name']} · {found['location']}"); st.json(found)
+            else: st.warning("Hospital ID not found.")
+        st.caption("BST search follows left/right key comparisons.")
+    with right:
+        st.subheader("Binary Search")
+        sorted_ids=sorted(h["id"] for h in HOSPITALS)
+        bs_id=st.number_input("Hospital ID to find with Binary Search",min_value=1,step=1,value=109,key="bs_lookup")
+        if st.button("Search sorted IDs"):
+            idx=binary_search(sorted_ids,int(bs_id))
+            if idx!=-1: st.success(f"Found at sorted array index {idx}.")
+            else: st.warning("Hospital ID not found.")
+        st.caption(f"Sorted search array: {sorted_ids}")
+    with st.expander("BST traversal output"):
+        st.write("Inorder (ascending IDs):",bst.inorder())
+        st.write("Preorder:",bst.preorder())
+        st.write("Postorder:",bst.postorder())
+
+elif page=="DSA Lab":
+    st.markdown("A visual explanation area connecting the project's user-facing features to the underlying data structures.")
+    tabs=st.tabs(["Hash Table","Binary Search Tree","Linked List","Complexity"])
+    with tabs[0]:
+        table=st.session_state.incident_table
+        st.subheader("Custom Hash Table · Separate Chaining")
+        st.write(f"Capacity: **{table.capacity}**  ·  Items: **{table.size}**  ·  Load factor: **{table.load_factor():.2f}**")
+        bucket_rows=[]
+        for i,bucket in enumerate(table.buckets):
+            bucket_rows.append({"Bucket":i,"Entries":" → ".join(str(k) for k,_ in bucket) if bucket else "—","Chain length":len(bucket)})
+        st.dataframe(pd.DataFrame(bucket_rows),hide_index=True,use_container_width=True)
+        st.caption("Each key is mapped to a bucket. Colliding keys share a bucket through separate chaining. Resizing occurs when load factor exceeds 0.75.")
+    with tabs[1]:
+        st.subheader("Hospital BST traversal")
+        st.write("Inorder traversal returns hospital records in ascending ID order.")
+        st.dataframe(pd.DataFrame([{"ID":x["id"],"Hospital":x["name"]} for x in bst.inorder()]),hide_index=True,use_container_width=True)
+        st.caption("This sample BST is not self-balancing; worst-case search can be O(n).")
+    with tabs[2]:
+        st.subheader("Singly Linked List · Incident history")
+        if incidents:
+            cols=st.columns(min(len(incidents),4))
+            for i,record in enumerate(incidents):
+                with cols[i%len(cols)]:
+                    st.markdown(f"<div class='section-card'><b>{record['id']}</b><br><span style='color:#91a2b9'>{record['type']}</span><br><span style='color:{severity_color(record['severity'])}'>{record['severity']}</span></div>",unsafe_allow_html=True)
+            st.markdown("`HEAD`  →  "+"  →  ".join(f"`{x['id']}`" for x in incidents)+"  →  `NULL`")
+        else:
+            st.info("Add incidents to see the linked-list nodes.")
+    with tabs[3]:
+        st.subheader("Algorithm complexity reference")
+        complexity=pd.DataFrame([
+            ["Hash Table lookup","O(1) average","O(n) worst"],
+            ["BST search","O(log n) average*","O(n) worst"],
+            ["Linked List traversal","O(n)","O(n)"],
+            ["Binary Search","O(log n)","O(log n)"],
+            ["BFS / DFS","O(V + E)","O(V + E)"],
+            ["Dijkstra (heap)","O((V + E) log V)","O((V + E) log V)"],
+        ],columns=["Operation","Typical / Average","Worst case"])
+        st.dataframe(complexity,hide_index=True,use_container_width=True)
+        st.caption("*Average BST performance assumes reasonably distributed insertions; this implementation is not balanced.")
+        st.subheader("Linear vs Binary Search benchmark")
+        st.code(str(benchmark_searches()))
+        st.caption("Measured times vary by machine and run. Big-O is the theoretical growth rate.")
+
+st.divider()
+st.markdown("<p class='small-muted' style='text-align:center'>URBANSHIELD · ACADEMIC DSA PROTOTYPE · SIMULATED DATA ONLY · NOT FOR REAL EMERGENCY DISPATCH</p>",unsafe_allow_html=True)
