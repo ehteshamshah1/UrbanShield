@@ -306,7 +306,8 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 page_descriptions = {
-    "Overview": "Command overview · City network intelligence and response snapshot",\n    "Karachi Live Map": "Real Karachi basemap · OpenStreetMap facilities · OSRM road routing",
+    "Overview": "Command overview · City network intelligence and response snapshot",
+    "Karachi Live Map": "Real Karachi basemap · OpenStreetMap facilities · OSRM road routing",
     "City Network & Routes": "Graph intelligence · BFS, DFS and shortest illustrative travel-time routes",
     "Incident Command": "Incident operations · Register, search and inspect simulated records",
     "Hospital Directory": "Hospital index · Binary Search Tree and Binary Search demonstrations",
