@@ -136,3 +136,119 @@ def track_citizen_report(reference:str,phone:str):
 def public_hospitals():
  with db() as c:
   return [dict(x) for x in c.execute("SELECT id,name,zone,specialties,capacity_note FROM hospitals ORDER BY name")]
+
+
+# Extended incident intake, dispatch workflow and read-only DBMS explorer.
+class CitizenReportV2(BaseModel):
+ reporter_name:str=Field(min_length=2,max_length=80)
+ phone:str=Field(min_length=7,max_length=24)
+ title:str=Field(min_length=3,max_length=120)
+ type:str
+ location:str=Field(min_length=2,max_length=160)
+ description:str=Field(min_length=5,max_length=2000)
+ latitude:float
+ longitude:float
+ landmark:str=""
+ occurred_at:str=""
+ people_affected:int=Field(default=1,ge=0,le=1000)
+ injuries:str=""
+ hazards:str=""
+ police_required:bool=False
+ fir_status:str="Not applicable"
+ fir_reference:str=""
+
+@app.post("/api/public/reports/v2")
+def citizen_report_v2(x:CitizenReportV2):
+ allowed={"Medical","Road Accident","Fire","Flood","Rescue","Other"}
+ if x.type not in allowed:raise HTTPException(400,"Invalid incident type")
+ if not (-90<=x.latitude<=90 and -180<=x.longitude<=180):raise HTTPException(400,"Invalid map coordinates")
+ if x.fir_status not in {"Not applicable","Police requested","Reported to police","FIR registered"}:raise HTTPException(400,"Invalid police/FIR status")
+ i="CIT-"+secrets.token_hex(4).upper();t=stamp()
+ details={"description":x.description,"latitude":x.latitude,"longitude":x.longitude,"landmark":x.landmark,"occurred_at":x.occurred_at,"people_affected":x.people_affected,"injuries":x.injuries,"hazards":x.hazards,"police_required":x.police_required,"fir_status":x.fir_status,"fir_reference":x.fir_reference}
+ import json
+ with db() as c:
+  cols={r["name"] for r in c.execute("PRAGMA table_info(incidents)")}
+  for col,typ in [("latitude","REAL"),("longitude","REAL"),("landmark","TEXT"),("people_affected","INTEGER"),("police_required","INTEGER"),("fir_status","TEXT"),("fir_reference","TEXT"),("workflow_stage","TEXT")]:
+   if col not in cols:c.execute(f"ALTER TABLE incidents ADD COLUMN {col} {typ}")
+  c.execute("INSERT INTO incidents(id,title,type,severity,status,location,description,reported_by,assigned_unit,created_at,updated_at,reporter_phone,latitude,longitude,landmark,people_affected,police_required,fir_status,fir_reference,workflow_stage) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+   (i,x.title,x.type,"Medium","Reported",x.location,json.dumps(details),x.reporter_name,None,t,t,x.phone,x.latitude,x.longitude,x.landmark,x.people_affected,int(x.police_required),x.fir_status,x.fir_reference,"Intake"))
+  c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(i,"Public Citizen","Citizen report submitted",x.title,t))
+ return {"reference":i,"status":"Reported","message":"Report submitted to the academic demonstration desk."}
+
+class DispatchRequest(BaseModel):
+ unit_id:str=Field(min_length=3,max_length=30)
+ rationale:str=Field(min_length=8,max_length=500)
+ priority_confirmation:bool=False
+
+@app.post("/api/incidents/{iid}/dispatch")
+def dispatch_incident(iid:str,x:DispatchRequest,authorization:Optional[str]=Header(None)):
+ u=auth(authorization)
+ if u["role"] not in {"Administrator","Dispatcher"}:raise HTTPException(403,"Dispatcher authorization required")
+ if not x.priority_confirmation:raise HTTPException(400,"Confirm dispatch authorization before proceeding")
+ with db() as c:
+  incident=c.execute("SELECT * FROM incidents WHERE id=?",(iid,)).fetchone()
+  if not incident:raise HTTPException(404,"Incident not found")
+  if incident["status"] not in {"Reported","Verified"}:raise HTTPException(409,"Only reported or verified incidents can be dispatched")
+  unit=c.execute("SELECT * FROM resources WHERE id=?",(x.unit_id,)).fetchone()
+  if not unit:raise HTTPException(404,"Response unit not found")
+  if unit["status"]!="Available":raise HTTPException(409,"Selected unit is not available")
+  now=stamp()
+  c.execute("UPDATE resources SET status='Busy' WHERE id=?",(x.unit_id,))
+  c.execute("UPDATE incidents SET status='Dispatched',assigned_unit=?,updated_at=? WHERE id=?",(x.unit_id,now,iid))
+  c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(iid,u["name"],"Unit dispatched",f"{x.unit_id}: {x.rationale}",now))
+ return {"message":"Dispatch recorded","incident_id":iid,"unit_id":x.unit_id,"status":"Dispatched","dispatched_at":now}
+
+class WorkflowUpdate(BaseModel):
+ stage:str
+ notes:str=Field(min_length=3,max_length=1000)
+ outcome:str=""
+
+@app.post("/api/incidents/{iid}/workflow")
+def update_workflow(iid:str,x:WorkflowUpdate,authorization:Optional[str]=Header(None)):
+ u=auth(authorization)
+ transitions={"Dispatched":{"Acknowledged"},"Acknowledged":{"En Route"},"En Route":{"On Scene"},"On Scene":{"Resolved"},"Resolved":{"Closed"}}
+ if x.stage not in {"Acknowledged","En Route","On Scene","Resolved","Closed"}:raise HTTPException(400,"Unsupported workflow stage")
+ with db() as c:
+  row=c.execute("SELECT * FROM incidents WHERE id=?",(iid,)).fetchone()
+  if not row:raise HTTPException(404,"Incident not found")
+  current=row["workflow_stage"] if "workflow_stage" in row.keys() and row["workflow_stage"] else ("Dispatched" if row["status"]=="Dispatched" else "Intake")
+  if x.stage not in transitions.get(current,set()):raise HTTPException(409,f"Invalid workflow transition: {current} → {x.stage}")
+  if x.stage=="Closed" and u["role"] not in {"Administrator","Dispatcher"}:raise HTTPException(403,"Only a dispatcher can close a case")
+  now=stamp();status={"On Scene":"On Scene","Resolved":"Resolved","Closed":"Closed"}.get(x.stage,row["status"])
+  c.execute("UPDATE incidents SET workflow_stage=?,status=?,updated_at=? WHERE id=?",(x.stage,status,now,iid))
+  c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(iid,u["name"],"Workflow: "+x.stage,x.notes+(" | Outcome: "+x.outcome if x.outcome else ""),now))
+  if x.stage=="Closed" and row["assigned_unit"]:c.execute("UPDATE resources SET status='Available' WHERE id=?",(row["assigned_unit"],))
+ return {"message":"Workflow stage recorded","stage":x.stage,"status":status,"updated_at":now}
+
+@app.get("/api/incidents/{iid}/history")
+def incident_history(iid:str,authorization:Optional[str]=Header(None)):
+ auth(authorization)
+ with db() as c:return [dict(r) for r in c.execute("SELECT actor,action,detail,created_at FROM audit WHERE incident_id=? ORDER BY id",(iid,))]
+
+@app.get("/api/db/schema")
+def db_schema(authorization:Optional[str]=Header(None)):
+ u=auth(authorization)
+ if u["role"]!="Administrator":raise HTTPException(403,"Administrator access required")
+ with db() as c:
+  names=[r["name"] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+  return [{"table":n,"columns":[dict(x) for x in c.execute(f"PRAGMA table_info({n})")],"rows":c.execute(f"SELECT COUNT(*) FROM \"{n}\"").fetchone()[0]} for n in names]
+
+class ReadQuery(BaseModel):
+ sql:str=Field(min_length=6,max_length=2000)
+
+@app.post("/api/db/query")
+def db_query(x:ReadQuery,authorization:Optional[str]=Header(None)):
+ u=auth(authorization)
+ if u["role"]!="Administrator":raise HTTPException(403,"Administrator access required")
+ statement=x.sql.strip()
+ if not statement.lower().startswith(("select ","with ","pragma table_info")) or ";" in statement.rstrip(";"):
+  raise HTTPException(400,"Only one read-only SELECT/WITH query is allowed")
+ denied={"insert","update","delete","drop","alter","create","replace","attach","detach","vacuum","reindex"}
+ if any(word in statement.lower().replace("("," ").replace(")"," ").split() for word in denied):
+  raise HTTPException(400,"Write or schema-changing SQL is blocked")
+ with db() as c:
+  try:
+   c.execute("PRAGMA query_only=ON")
+   cur=c.execute(statement);rows=[dict(r) for r in cur.fetchmany(200)]
+   return {"columns":[d[0] for d in cur.description or []],"rows":rows,"limited":len(rows)==200}
+  except sqlite3.Error as e:raise HTTPException(400,str(e))
