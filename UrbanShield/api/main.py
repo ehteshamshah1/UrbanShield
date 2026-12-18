@@ -1,9 +1,10 @@
 """UrbanShield demo operations API. Never use for real emergency dispatch."""
-import os, sqlite3, secrets
+import os, sqlite3, secrets, time
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Header
+from collections import defaultdict, deque
+from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -11,6 +12,26 @@ DB=Path(os.getenv("URBANSHIELD_DB",Path(__file__).resolve().parents[1]/"urbanshi
 app=FastAPI(title="UrbanShield Operations API",version="1.0")
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http://localhost:5173").split(","),allow_methods=["*"],allow_headers=["*"])
 TOKENS={}
+LOGIN_FAILURES=defaultdict(deque)
+PUBLIC_REPORTS=defaultdict(deque)
+TOKEN_TTL_SECONDS=8*60*60
+def client_key(request:Request):
+ return request.client.host if request.client else "unknown"
+def enforce_window(store,key,limit,window,message):
+ now=time.time();events=store[key]
+ while events and now-events[0]>=window:events.popleft()
+ if len(events)>=limit:raise HTTPException(429,message)
+ events.append(now)
+
+@app.middleware("http")
+async def security_headers(request:Request,call_next):
+ response=await call_next(request)
+ response.headers["X-Content-Type-Options"]="nosniff"
+ response.headers["X-Frame-Options"]="DENY"
+ response.headers["Referrer-Policy"]="strict-origin-when-cross-origin"
+ response.headers["Permissions-Policy"]="geolocation=(self), camera=(), microphone=()"
+ return response
+
 PRODUCTION=os.getenv("APP_ENV","development").lower()=="production"
 USERS={"admin":(os.getenv("ADMIN_PASSWORD","" if PRODUCTION else "Shield@2026"),"System Administrator","Administrator"),"dispatcher":(os.getenv("DISPATCHER_PASSWORD","" if PRODUCTION else "Dispatch@2026"),"Operations Dispatcher","Dispatcher"),"responder":(os.getenv("RESPONDER_PASSWORD","" if PRODUCTION else "Rescue@2026"),"Field Responder","Responder")}
 def db():
@@ -32,8 +53,12 @@ def init():
 init()
 def auth(h:Optional[str]):
  t=(h or "").replace("Bearer ","")
- if t not in TOKENS:raise HTTPException(401,"Sign in required")
- return TOKENS[t]
+ session=TOKENS.get(t)
+ if not session:raise HTTPException(401,"Sign in required")
+ if session.get("expires_at",0)<=time.time():
+  TOKENS.pop(t,None)
+  raise HTTPException(401,"Session expired. Please sign in again.")
+ return session
 def log(c,i,u,a,d):c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(i,u["name"],a,d,stamp()))
 class Login(BaseModel):username:str;password:str
 class NewIncident(BaseModel):
@@ -43,10 +68,13 @@ class PatchIncident(BaseModel):
 @app.get("/api/health")
 def health():return {"status":"ok","mode":"DEMO"}
 @app.post("/api/auth/login")
-def login(x:Login):
- u=USERS.get(x.username.lower())
- if not u or not secrets.compare_digest(u[0],x.password):raise HTTPException(401,"Invalid username or password")
- t=secrets.token_urlsafe(32);TOKENS[t]={"username":x.username.lower(),"name":u[1],"role":u[2]}
+def login(x:Login,request:Request):
+ key=client_key(request);u=USERS.get(x.username.lower())
+ if not u or not secrets.compare_digest(u[0],x.password):
+  enforce_window(LOGIN_FAILURES,key,8,900,"Too many failed sign-in attempts. Try again in 15 minutes.")
+  raise HTTPException(401,"Invalid username or password")
+ LOGIN_FAILURES.pop(key,None)
+ t=secrets.token_urlsafe(32);TOKENS[t]={"username":x.username.lower(),"name":u[1],"role":u[2],"expires_at":time.time()+TOKEN_TTL_SECONDS}
  return {"token":t,"user":TOKENS[t]}
 @app.get("/api/auth/me")
 def me(authorization:Optional[str]=Header(None)):return auth(authorization)
@@ -162,7 +190,8 @@ class CitizenReportV2(BaseModel):
  fir_reference:str=""
 
 @app.post("/api/public/reports/v2")
-def citizen_report_v2(x:CitizenReportV2):
+def citizen_report_v2(x:CitizenReportV2,request:Request):
+ enforce_window(PUBLIC_REPORTS,client_key(request),5,900,"Too many reports from this network. Please try again later.")
  allowed={"Medical","Road Accident","Fire","Flood","Rescue","Other"}
  if x.type not in allowed:raise HTTPException(400,"Invalid incident type")
  if not (-90<=x.latitude<=90 and -180<=x.longitude<=180):raise HTTPException(400,"Invalid map coordinates")
