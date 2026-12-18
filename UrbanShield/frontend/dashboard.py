@@ -61,6 +61,111 @@ div[data-testid="stTabs"] button { border-radius:9px; }
 .section-card { background:#111c2e; border:1px solid #263951; border-radius:16px; padding:17px 19px; }
 div[data-testid="stDataFrame"] { border:1px solid #263951; border-radius:12px; overflow:hidden; }
 hr { border-color:#24344c; }
+
+/* ---------------- Premium command-center refinements ---------------- */
+.stApp {
+  background:
+    radial-gradient(900px 480px at 88% -8%, rgba(20,184,166,.14), transparent 62%),
+    radial-gradient(700px 420px at 0% 18%, rgba(59,130,246,.10), transparent 58%),
+    linear-gradient(135deg,#080f1b 0%,#0b1422 48%,#0a1220 100%);
+}
+.block-container { max-width: 1580px; padding-left: 2.2rem; padding-right: 2.2rem; }
+[data-testid="stSidebar"] {
+  background: linear-gradient(180deg,#091321 0%,#0d1b2c 100%);
+  border-right: 1px solid rgba(99,142,180,.20);
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+  color:#6ee7d8; font-size:.70rem; font-weight:800; letter-spacing:.15em;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label {
+  border:1px solid transparent; border-radius:11px; padding:.55rem .7rem;
+  transition:all .18s ease; margin:.12rem 0;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+  background:rgba(45,212,191,.08); border-color:rgba(45,212,191,.18);
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+  background:linear-gradient(100deg,rgba(20,184,166,.20),rgba(59,130,246,.10));
+  border-color:rgba(45,212,191,.35);
+}
+div[data-testid="stMetric"] {
+  position:relative; overflow:hidden;
+  background:linear-gradient(145deg,rgba(21,39,61,.96),rgba(12,26,43,.96));
+  border:1px solid rgba(94,135,174,.25); border-radius:18px;
+  padding:20px 20px 18px; box-shadow:0 12px 28px rgba(0,0,0,.16);
+  transition:transform .18s ease,border-color .18s ease;
+}
+div[data-testid="stMetric"]:hover { transform:translateY(-2px); border-color:rgba(45,212,191,.48); }
+div[data-testid="stMetric"]::after {
+  content:""; position:absolute; right:-28px; top:-38px; width:100px; height:100px;
+  border-radius:50%; background:rgba(45,212,191,.07); filter:blur(2px);
+}
+div[data-testid="stMetricLabel"] p { color:#9fb2c9!important; font-weight:600; }
+div[data-testid="stMetricValue"] { font-size:2rem; letter-spacing:-.04em; }
+div.stButton > button, div.stFormSubmitButton > button {
+  background:linear-gradient(105deg,#0f9f91,#087e87 58%,#1769a6);
+  box-shadow:0 7px 18px rgba(8,145,140,.18);
+  transition:all .18s ease;
+}
+div.stButton > button:hover, div.stFormSubmitButton > button:hover {
+  transform:translateY(-1px); box-shadow:0 10px 24px rgba(20,184,166,.25);
+}
+.stTextInput input, .stTextArea textarea, .stNumberInput input,
+.stSelectbox [data-baseweb="select"] > div, .stMultiSelect [data-baseweb="select"] > div {
+  background:#0d1b2c!important; border-color:#2a4059!important; border-radius:11px!important;
+}
+[data-testid="stTabs"] [role="tab"] {
+  background:rgba(18,34,54,.72); border:1px solid rgba(94,135,174,.16);
+  border-radius:10px 10px 0 0; padding:.55rem 1rem;
+}
+[data-testid="stTabs"] [aria-selected="true"] {
+  background:rgba(20,184,166,.13)!important; border-color:rgba(45,212,191,.35)!important;
+}
+[data-testid="stExpander"] {
+  background:rgba(15,29,47,.68); border:1px solid rgba(94,135,174,.22);
+  border-radius:14px; overflow:hidden;
+}
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+  border:1px solid rgba(94,135,174,.25); border-radius:14px; overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.12);
+}
+div[data-testid="stAlert"] { border-radius:13px; }
+.hero {
+  position:relative; overflow:hidden;
+  background:linear-gradient(112deg,rgba(18,48,70,.96),rgba(14,31,52,.86) 58%,rgba(10,49,56,.72));
+  border:1px solid rgba(67,190,180,.27); border-radius:22px;
+  padding:28px 30px; box-shadow:0 18px 45px rgba(0,0,0,.16);
+}
+.hero::after {
+  content:""; position:absolute; right:-65px; top:-105px; width:260px; height:260px;
+  border:1px solid rgba(110,231,216,.15); border-radius:50%;
+  box-shadow:0 0 0 25px rgba(110,231,216,.025),0 0 0 55px rgba(110,231,216,.02);
+  pointer-events:none;
+}
+.section-card {
+  background:linear-gradient(145deg,rgba(21,39,61,.96),rgba(13,27,44,.96));
+  border:1px solid rgba(94,135,174,.24); border-radius:16px;
+  padding:18px 20px; box-shadow:0 10px 24px rgba(0,0,0,.13);
+}
+.eyebrow { color:#5eead4; }
+.pill { box-shadow:inset 0 0 12px rgba(45,212,191,.06); }
+.small-muted { color:#9aacc2; }
+hr { border-color:rgba(94,135,174,.22); }
+.command-topbar {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:11px 15px; margin:0 0 22px; border-radius:13px;
+  background:rgba(12,26,43,.78); border:1px solid rgba(94,135,174,.22);
+  color:#a9bad0; font-size:.78rem; letter-spacing:.04em;
+}
+.command-topbar .brand { color:#eaf4ff; font-weight:800; letter-spacing:.08em; }
+.command-topbar .live { color:#6ee7d8; font-weight:800; }
+@media (max-width: 700px) {
+  .block-container { padding-left:1rem; padding-right:1rem; padding-top:1rem; }
+  .hero { padding:20px; }
+  .command-topbar { align-items:flex-start; flex-direction:column; }
+  h1 { font-size:1.75rem!important; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -154,6 +259,13 @@ with st.sidebar:
     st.markdown("<p class='small-muted'>Karachi demonstration dataset<br>Not connected to live emergency services.</p>",unsafe_allow_html=True)
 
 # ------------------------------- Header -----------------------------------
+st.markdown("""
+<div class="command-topbar">
+  <span class="brand">🛡️ URBANSHIELD <span style="color:#5eead4">/</span> OPERATIONS</span>
+  <span>ACADEMIC DEMONSTRATION NETWORK</span>
+  <span class="live">● SYSTEM ONLINE · SIMULATION</span>
+</div>
+""", unsafe_allow_html=True)
 st.markdown("<div class='eyebrow'>INTELLIGENT URBAN EMERGENCY & DISASTER RESPONSE</div>",unsafe_allow_html=True)
 st.title(page)
 st.markdown("<p class='small-muted'>A Python DSA-powered academic prototype · Simulated Karachi network</p>",unsafe_allow_html=True)
