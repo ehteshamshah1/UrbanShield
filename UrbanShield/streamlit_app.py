@@ -311,7 +311,7 @@ def database_page():
 def ensure_extended_schema():
     with db() as con:
         cols={r["name"] for r in con.execute("PRAGMA table_info(incidents)")}
-        additions={"latitude":"REAL","longitude":"REAL","landmark":"TEXT","people_affected":"INTEGER DEFAULT 1","injuries":"TEXT","hazards":"TEXT","police_required":"INTEGER DEFAULT 0","fir_status":"TEXT","fir_reference":"TEXT"}
+        additions={"latitude":"REAL","longitude":"REAL","landmark":"TEXT","people_affected":"INTEGER DEFAULT 1","injuries":"TEXT","hazards":"TEXT","police_required":"INTEGER DEFAULT 0","fir_status":"TEXT","fir_reference":"TEXT","occurred_at":"TEXT"}
         for name,kind in additions.items():
             if name not in cols: con.execute(f"ALTER TABLE incidents ADD COLUMN {name} {kind}")
 ensure_extended_schema()
@@ -344,9 +344,9 @@ def citizen_full():
                 ref="CIT-"+secrets.token_hex(4).upper(); now=stamp()
                 with db() as con:
                     con.execute("""INSERT INTO incidents
-                    (id,title,type,severity,status,location,description,reported_by,assigned_unit,created_at,updated_at,reporter_phone,latitude,longitude,landmark,people_affected,injuries,hazards,police_required,fir_status,fir_reference,workflow_stage)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (ref,title.strip(),kind,"Medium","Reported",location,description.strip(),reporter.strip(),None,now,now,phone.strip(),lat,lon,landmark,people,injuries,hazards,int(police),fir,fir_ref,"Intake"))
+                    (id,title,type,severity,status,location,description,reported_by,assigned_unit,created_at,updated_at,reporter_phone,latitude,longitude,landmark,people_affected,injuries,hazards,police_required,fir_status,fir_reference,workflow_stage,occurred_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (ref,title.strip(),kind,"Medium","Reported",location,description.strip(),reporter.strip(),None,now,now,phone.strip(),lat,lon,landmark,people,injuries,hazards,int(police),fir,fir_ref,"Intake",occurred))
                     con.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(ref,"Public Citizen","Citizen report submitted",title.strip(),now))
                 st.success(f"Demonstration report created. Reference: {ref}")
                 st.warning("This portal does not contact emergency services. Do not enter real sensitive information.")
