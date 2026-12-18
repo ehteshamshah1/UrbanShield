@@ -23,6 +23,7 @@ def init():
   CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,incident_id TEXT,actor TEXT,action TEXT,detail TEXT,created_at TEXT);""")
   cols={r["name"] for r in c.execute("PRAGMA table_info(incidents)")}
   if "reporter_phone" not in cols:c.execute("ALTER TABLE incidents ADD COLUMN reporter_phone TEXT")
+  if "workflow_stage" not in cols:c.execute("ALTER TABLE incidents ADD COLUMN workflow_stage TEXT DEFAULT 'Intake'")
   if not c.execute("SELECT COUNT(*) FROM resources").fetchone()[0]:
    c.executemany("INSERT INTO resources VALUES(?,?,?,?,?,?)",[("AMB-01","Ambulance 01","Ambulance","Saddar","Available","1122"),("AMB-02","Ambulance 02","Ambulance","Clifton","Available","1122"),("FIR-01","Fire Unit 01","Fire","Korangi","Available","16"),("POL-01","Police Unit 01","Police","Gulshan","Available","15"),("RES-01","Rescue Team 01","Rescue","Malir","Busy","1122"),("AMB-03","Ambulance 03","Ambulance","Gulshan","Maintenance","1122")])
   if not c.execute("SELECT COUNT(*) FROM hospitals").fetchone()[0]:
