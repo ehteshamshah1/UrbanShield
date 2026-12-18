@@ -21,6 +21,8 @@ def init():
   CREATE TABLE IF NOT EXISTS resources(id TEXT PRIMARY KEY,name TEXT,type TEXT,zone TEXT,status TEXT,contact TEXT);
   CREATE TABLE IF NOT EXISTS hospitals(id INTEGER PRIMARY KEY,name TEXT,zone TEXT,specialties TEXT,status TEXT,capacity_note TEXT);
   CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,incident_id TEXT,actor TEXT,action TEXT,detail TEXT,created_at TEXT);""")
+  cols={r["name"] for r in c.execute("PRAGMA table_info(incidents)")}
+  if "reporter_phone" not in cols:c.execute("ALTER TABLE incidents ADD COLUMN reporter_phone TEXT")
   if not c.execute("SELECT COUNT(*) FROM resources").fetchone()[0]:
    c.executemany("INSERT INTO resources VALUES(?,?,?,?,?,?)",[("AMB-01","Ambulance 01","Ambulance","Saddar","Available","1122"),("AMB-02","Ambulance 02","Ambulance","Clifton","Available","1122"),("FIR-01","Fire Unit 01","Fire","Korangi","Available","16"),("POL-01","Police Unit 01","Police","Gulshan","Available","15"),("RES-01","Rescue Team 01","Rescue","Malir","Busy","1122"),("AMB-03","Ambulance 03","Ambulance","Gulshan","Maintenance","1122")])
   if not c.execute("SELECT COUNT(*) FROM hospitals").fetchone()[0]:
@@ -62,7 +64,7 @@ def incidents(authorization:Optional[str]=Header(None)):
 def create(x:NewIncident,authorization:Optional[str]=Header(None)):
  u=auth(authorization);i="INC-"+secrets.token_hex(3).upper();t=stamp()
  with db() as c:
-  c.execute("INSERT INTO incidents VALUES(?,?,?,?,?,?,?,?,?,?,?)",(i,x.title,x.type,x.severity,"Reported",x.location,x.description,u["name"],None,t,t));log(c,i,u,"Incident reported",x.title)
+  c.execute("INSERT INTO incidents(id,title,type,severity,status,location,description,reported_by,assigned_unit,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",(i,x.title,x.type,x.severity,"Reported",x.location,x.description,u["name"],None,t,t));log(c,i,u,"Incident reported",x.title)
  return {"id":i,"message":"Incident created"}
 @app.patch("/api/incidents/{iid}")
 def patch(iid:str,x:PatchIncident,authorization:Optional[str]=Header(None)):
@@ -102,3 +104,35 @@ def route(start:str,end:str,authorization:Optional[str]=Header(None)):
  d,p=g.dijkstra(start,end)
  if not p:raise HTTPException(404,"No route in demonstration network")
  return {"minutes":d,"path":p,"source":"Illustrative academic road network"}
+
+
+class CitizenReport(BaseModel):
+ reporter_name:str=Field(min_length=2,max_length=80)
+ phone:str=Field(min_length=7,max_length=24)
+ title:str=Field(min_length=3,max_length=120)
+ type:str
+ location:str=Field(min_length=2,max_length=160)
+ description:str=Field(min_length=5,max_length=1200)
+
+@app.post("/api/public/reports")
+def citizen_report(x:CitizenReport):
+ allowed={"Medical","Road Accident","Fire","Flood","Rescue","Other"}
+ if x.type not in allowed:raise HTTPException(400,"Invalid incident type")
+ i="CIT-"+secrets.token_hex(4).upper();t=stamp()
+ with db() as c:
+  c.execute("INSERT INTO incidents(id,title,type,severity,status,location,description,reported_by,assigned_unit,created_at,updated_at,reporter_phone) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+   (i,x.title,x.type,"Medium","Reported",x.location,x.description,x.reporter_name,None,t,t,x.phone))
+  c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(i,"Public Citizen","Citizen report submitted",x.title,t))
+ return {"reference":i,"status":"Reported","message":"Your report has been submitted to the demonstration operations desk."}
+
+@app.get("/api/public/reports/{reference}")
+def track_citizen_report(reference:str,phone:str):
+ with db() as c:
+  row=c.execute("SELECT id,title,type,status,location,created_at,updated_at FROM incidents WHERE id=? AND reporter_phone=?",(reference.upper(),phone)).fetchone()
+ if not row:raise HTTPException(404,"No report found for that reference and phone number")
+ return dict(row)
+
+@app.get("/api/public/hospitals")
+def public_hospitals():
+ with db() as c:
+  return [dict(x) for x in c.execute("SELECT id,name,zone,specialties,capacity_note FROM hospitals ORDER BY name")]
