@@ -70,6 +70,8 @@ def create(x:NewIncident,authorization:Optional[str]=Header(None)):
 @app.patch("/api/incidents/{iid}")
 def patch(iid:str,x:PatchIncident,authorization:Optional[str]=Header(None)):
  u=auth(authorization);v=x.model_dump(exclude_none=True)
+ if u["role"] not in {"Administrator","Dispatcher"}:raise HTTPException(403,"Dispatcher authorization required")
+ if "status" in v:raise HTTPException(400,"Use the verification and dispatch workflow to change incident status")
  if not v:raise HTTPException(400,"No changes supplied")
  if "status" in v and v["status"] not in ["Reported","Verified","Dispatched","On Scene","Resolved","Closed"]:raise HTTPException(400,"Invalid status")
  with db() as c:
