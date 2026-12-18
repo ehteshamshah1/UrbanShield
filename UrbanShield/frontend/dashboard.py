@@ -1,7 +1,13 @@
 """UrbanShield — interactive Streamlit dashboard.
 All city locations, hospitals, incidents and travel times are simulated academic data.
 """
-from __future__ import annotations
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+    from __future__ import annotations
 
 import streamlit as st
 import pandas as pd
