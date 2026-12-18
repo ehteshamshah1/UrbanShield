@@ -515,7 +515,7 @@ with st.sidebar:
 
 page = page.split("  ", 1)[-1]
 
-if page=="Citizen Portal": citizen()
+if page=="Citizen Portal": citizen_full()
 elif page=="DSA Laboratory": dsa_lab()
 elif page=="Overview":
     if user(): overview()
