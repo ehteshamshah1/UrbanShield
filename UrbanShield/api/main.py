@@ -11,7 +11,8 @@ DB=Path(os.getenv("URBANSHIELD_DB",Path(__file__).resolve().parents[1]/"urbanshi
 app=FastAPI(title="UrbanShield Operations API",version="1.0")
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http://localhost:5173").split(","),allow_methods=["*"],allow_headers=["*"])
 TOKENS={}
-USERS={"admin":("Shield@2026","System Administrator","Administrator"),"dispatcher":("Dispatch@2026","Operations Dispatcher","Dispatcher"),"responder":("Rescue@2026","Field Responder","Responder")}
+PRODUCTION=os.getenv("APP_ENV","development").lower()=="production"
+USERS={"admin":(os.getenv("ADMIN_PASSWORD","" if PRODUCTION else "Shield@2026"),"System Administrator","Administrator"),"dispatcher":(os.getenv("DISPATCHER_PASSWORD","" if PRODUCTION else "Dispatch@2026"),"Operations Dispatcher","Dispatcher"),"responder":(os.getenv("RESPONDER_PASSWORD","" if PRODUCTION else "Rescue@2026"),"Field Responder","Responder")}
 def db():
  c=sqlite3.connect(DB);c.row_factory=sqlite3.Row;return c
 def stamp():return datetime.now(timezone.utc).isoformat()
@@ -191,7 +192,7 @@ def dispatch_incident(iid:str,x:DispatchRequest,authorization:Optional[str]=Head
  with db() as c:
   incident=c.execute("SELECT * FROM incidents WHERE id=?",(iid,)).fetchone()
   if not incident:raise HTTPException(404,"Incident not found")
-  if incident["status"] not in {"Reported","Verified"}:raise HTTPException(409,"Only reported or verified incidents can be dispatched")
+  if incident["status"]!="Verified":raise HTTPException(409,"Verify the incident before dispatch authorization")
   unit=c.execute("SELECT * FROM resources WHERE id=?",(x.unit_id,)).fetchone()
   if not unit:raise HTTPException(404,"Response unit not found")
   if unit["status"]!="Available":raise HTTPException(409,"Selected unit is not available")
