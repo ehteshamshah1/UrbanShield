@@ -64,7 +64,7 @@ def incidents(authorization:Optional[str]=Header(None)):
 def create(x:NewIncident,authorization:Optional[str]=Header(None)):
  u=auth(authorization);i="INC-"+secrets.token_hex(3).upper();t=stamp()
  with db() as c:
-  c.execute("INSERT INTO incidents VALUES(?,?,?,?,?,?,?,?,?,?,?)",(i,x.title,x.type,x.severity,"Reported",x.location,x.description,u["name"],None,t,t));log(c,i,u,"Incident reported",x.title)
+  c.execute("INSERT INTO incidents(id,title,type,severity,status,location,description,reported_by,assigned_unit,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",(i,x.title,x.type,x.severity,"Reported",x.location,x.description,u["name"],None,t,t));log(c,i,u,"Incident reported",x.title)
  return {"id":i,"message":"Incident created"}
 @app.patch("/api/incidents/{iid}")
 def patch(iid:str,x:PatchIncident,authorization:Optional[str]=Header(None)):
