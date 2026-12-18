@@ -14,6 +14,7 @@ app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http:/
 TOKENS={}
 LOGIN_ATTEMPTS=defaultdict(deque)
 PUBLIC_REPORTS=defaultdict(deque)
+PUBLIC_TRACKS=defaultdict(deque)
 TOKEN_TTL_SECONDS=8*60*60
 def client_key(request:Request):
  return request.client.host if request.client else "unknown"
@@ -157,7 +158,7 @@ def citizen_report(x:CitizenReport):
 
 @app.get("/api/public/reports/{reference}")
 def track_citizen_report(reference:str,phone:str,request:Request):
- enforce_window(PUBLIC_REPORTS,client_key(request),15,900,"Too many tracking attempts. Please try again later.")
+ enforce_window(PUBLIC_TRACKS,client_key(request),15,900,"Too many tracking attempts. Please try again later.")
  with db() as c:
   row=c.execute("SELECT id,title,type,status,location,created_at,updated_at FROM incidents WHERE id=? AND reporter_phone=?",(reference.upper(),phone)).fetchone()
  if not row:raise HTTPException(404,"No report found for that reference and phone number")
