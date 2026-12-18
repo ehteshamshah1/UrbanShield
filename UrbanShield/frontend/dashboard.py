@@ -491,7 +491,8 @@ elif page=="City Network & Routes":
         destination=st.selectbox("Destination",LOCATIONS,index=5,key="route_destination")
     if st.button("Calculate shortest-time route",use_container_width=False,key="calculate_graph_route"):
         distance,path=graph.dijkstra(start,destination)
-        st.session_state.route_result={"distance":distance,"path":path,"start":start,"end":destination}\n        st.toast("Shortest path calculated.", icon="🧭")
+        st.session_state.route_result={"distance":distance,"path":path,"start":start,"end":destination}
+        st.toast("Shortest path calculated.", icon="🧭")
     result=st.session_state.route_result
     route=result["path"] if result and result["start"]==start and result["end"]==destination else None
     if result and route:
