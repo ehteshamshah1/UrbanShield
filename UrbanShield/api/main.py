@@ -270,3 +270,49 @@ def verify_incident(iid:str,x:VerifyRequest,authorization:Optional[str]=Header(N
   now=stamp();c.execute("UPDATE incidents SET status='Verified',workflow_stage='Verified',updated_at=? WHERE id=?",(now,iid))
   c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(iid,u["name"],"Incident verified",x.notes,now))
  return {"message":"Incident verified","status":"Verified"}
+
+# Python-backed DSA laboratory endpoint. Algorithms execute on the API server.
+@app.get("/api/dsa/lab")
+def dsa_lab(start:str="Saddar",search:str="",authorization:Optional[str]=Header(None)):
+    auth(authorization)
+    from backend.algorithms.dsa_lab import BinaryMinHeap, build_incident_hash_table
+    from backend.algorithms.graph import Graph
+    from backend.structures.linked_list import SinglyLinkedList
+    from backend.data import LOCATIONS, ROADS
+
+    if start not in LOCATIONS:
+        raise HTTPException(400,"Unknown graph start location")
+    with db() as c:
+        incidents_data=[dict(row) for row in c.execute("SELECT * FROM incidents ORDER BY created_at ASC")]
+    heap=BinaryMinHeap()
+    for incident in incidents_data:
+        heap.push(incident)
+    ordered=heap.ordered_items()
+
+    hash_table=build_incident_hash_table(incidents_data)
+    found=hash_table.get(search.strip().upper()) if search.strip() else None
+
+    graph=Graph()
+    for first,second,weight in ROADS:
+        graph.add_edge(first,second,weight)
+
+    chain=SinglyLinkedList()
+    for incident in incidents_data:
+        chain.append({"id":incident.get("id"),"title":incident.get("title"),"status":incident.get("status")})
+
+    return {
+        "incident_count":len(incidents_data),
+        "priority_queue":ordered,
+        "hash_buckets":hash_table.bucket_summary(),
+        "hash_result":found,
+        "bfs":graph.bfs(start),
+        "dfs":graph.dfs(start),
+        "graph_vertices":graph.vertices(),
+        "linked_list":chain.to_list(),
+        "complexities":{
+            "heap":"Insert O(log n), peek O(1), remove O(log n)",
+            "hash":"Average lookup O(1), worst-case O(n); separate chaining",
+            "graph":"BFS O(V + E), DFS O(V + E)",
+            "linked_list":"Append O(n) in this implementation; traversal O(n)"
+        }
+    }
