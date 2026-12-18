@@ -1,0 +1,2 @@
+# UrbanShield API
+Run from the UrbanShield directory: `python -m pip install -r requirements.txt` then `python -m uvicorn api.main:app --reload --port 8000`. API docs: http://localhost:8000/docs. Demo users: admin / Shield@2026, dispatcher / Dispatch@2026, responder / Rescue@2026. Data is stored in SQLite. Demo authentication is not production-grade.
