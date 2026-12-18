@@ -270,3 +270,8 @@ def verify_incident(iid:str,x:VerifyRequest,authorization:Optional[str]=Header(N
   now=stamp();c.execute("UPDATE incidents SET status='Verified',workflow_stage='Verified',updated_at=? WHERE id=?",(now,iid))
   c.execute("INSERT INTO audit(incident_id,actor,action,detail,created_at) VALUES(?,?,?,?,?)",(iid,u["name"],"Incident verified",x.notes,now))
  return {"message":"Incident verified","status":"Verified"}
+
+
+# Python-backed DSA Laboratory API routes.
+from .dsa import router as dsa_router
+app.include_router(dsa_router)
