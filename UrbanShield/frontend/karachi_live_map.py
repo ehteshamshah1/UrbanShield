@@ -3,7 +3,6 @@ Facility coverage depends on OpenStreetMap community mapping; this is not an eme
 """
 from __future__ import annotations
 
-import math
 import requests
 import streamlit as st
 import folium
@@ -83,7 +82,7 @@ def render_karachi_map():
     st.markdown("#### Route planner")
     left, right = st.columns(2)
     with left:
-        st.caption("Choose a start point by clicking the map, or enter coordinates.")
+        st.caption("Enter the incident origin coordinates below; use the map to inspect the city and mapped facilities.")
         start_lat = st.number_input("Start latitude", value=24.8607, format="%.6f", key="osm_start_lat")
         start_lon = st.number_input("Start longitude", value=67.0011, format="%.6f", key="osm_start_lon")
     with right:
