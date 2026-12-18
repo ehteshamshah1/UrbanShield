@@ -46,7 +46,7 @@ export default function DSALab() {
   const tabs = ['Priority Queue', 'Hash Map', 'Graph Algorithms', 'Linked List'];
   return <div className="dsa-lab">
     <div className="db-intro"><div><small>PYTHON DATA STRUCTURES & ALGORITHMS · LIVE APPLICATION DATA</small><h2>DSA Laboratory</h2><p>Every algorithm below executes in the Python FastAPI backend. This React screen only displays the returned result.</p></div><button className="tool" onClick={() => run(tab === 'Priority Queue' ? loadPriority : tab === 'Hash Map' ? () => loadHash(lookupKey) : tab === 'Graph Algorithms' ? loadGraph : loadLinked)}><RefreshCw/></button></div>
-    <div className="dsa-tabs">{tabs.map(x=><button key={x} className={tab===x?'chosen':''} onClick={()=>T(x)}>{x}</button>)}</div>
+    <div className="dsa-tabs">{tabs.map(x=><button key={x} className={tab===x?'chosen':''} onClick={()=>setTab(x)}>{x}</button>)}</div>
     {error && <div className="citizen-error">{error}</div>}
     {loading && <div className="empty">Running Python algorithm…</div>}
     {tab==='Priority Queue' && <section className="panel dsa-panel">
