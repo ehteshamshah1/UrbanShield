@@ -39,14 +39,17 @@ Local academic demo credentials:
 ## Database location
 The local SQLite file is `UrbanShield/urbanshield.db`. It is created automatically on first API start. The Database Explorer provides schema inspection and read-only SQL queries for administrators. Never delete this file if you need to preserve local test data.
 
-## DSA concepts demonstrated
-- Binary heap / priority queue: rank incident handling by severity.
-- Hash map: average O(1) lookup by incident reference.
-- Graph: district adjacency representation.
-- BFS / DFS: traverse the road-network graph.
-- Dijkstra: weighted shortest illustrative route calculation.
-- Linked list: model ordered incident activity nodes.
-- Big-O analysis: explain operation costs and trade-offs.
+## DSA concepts demonstrated (Python implementations)
+The DSA Laboratory now calls Python endpoints in `UrbanShield/api/dsa.py`; React only renders the returned results.
+- Custom binary min-heap: rank incidents by severity and arrival time.
+- Custom hash table with separate chaining: look up incident references and show bucket collisions.
+- Graph adjacency list: district vertices and weighted road edges.
+- BFS / DFS: Python graph traversals.
+- Dijkstra: Python weighted shortest illustrative route calculation.
+- Singly linked list: build and traverse incident audit activity nodes.
+- Big-O analysis: display operation costs beside each live result.
+
+DSA API routes (staff authentication required): `/api/dsa/priority-queue`, `/api/dsa/hash-lookup?key=INCIDENT_ID`, `/api/dsa/graph-traversal?start=Saddar`, `/api/dsa/dijkstra?start=Saddar&end=Malir`, and `/api/dsa/linked-list`.
 
 ## Public deployment
 See [DEPLOYMENT.md](DEPLOYMENT.md). The included Render blueprint uses a persistent disk for SQLite; the disk-backed service is paid. Deploy the React frontend to Vercel and configure `VITE_API_URL` to the API URL.
