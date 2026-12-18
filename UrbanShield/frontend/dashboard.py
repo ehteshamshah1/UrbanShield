@@ -205,6 +205,26 @@ h3 { color:#dce9f8!important; }
   .command-masthead .masthead-status { white-space:normal; }
 }
 
+
+/* Guided application workspace */
+.block-container{max-width:1460px;padding-top:1.15rem}
+[data-testid="stSidebar"]{min-width:255px}
+[data-testid="stSidebar"] [data-testid="stRadio"] label{padding:.62rem .78rem!important}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked){background:rgba(20,184,166,.14)!important;border-left:3px solid #2dd4bf!important}
+.app-brand{display:flex;align-items:center;gap:11px;padding:8px 2px 15px}
+.app-brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;color:#71f0df;font-size:1.35rem;background:#153c4b;border:1px solid rgba(94,234,212,.25)}
+.app-brand-name{color:#f1f7ff;font-size:1.12rem;font-weight:800}
+.app-brand-sub{color:#91a7bf;font-size:.72rem}
+.workflow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:13px 0 22px}
+.workflow-card{min-height:140px;border:1px solid rgba(94,135,174,.24);border-radius:16px;padding:17px;background:linear-gradient(145deg,#14273c,#0c1a2b)}
+.workflow-card .step{color:#5eead4;font-size:.69rem;font-weight:800;letter-spacing:.13em}
+.workflow-card h3{font-size:1.03rem!important;margin:.55rem 0 .35rem!important}
+.workflow-card p{color:#9fb2c9;font-size:.84rem;line-height:1.5;margin:0}
+.purpose-strip{padding:13px 16px;border-radius:13px;margin:10px 0 17px;background:rgba(20,184,166,.07);border:1px solid rgba(45,212,191,.18);color:#b8cbdc}
+.purpose-strip b{color:#75eadc}
+.page-intro{color:#a9bad0;font-size:.94rem;margin:-8px 0 18px;max-width:900px}
+@media(max-width:850px){.workflow-grid{grid-template-columns:1fr}}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -226,6 +246,9 @@ if "incident_counter" not in st.session_state:
     st.session_state.incident_counter = 100
 if "route_result" not in st.session_state:
     st.session_state.route_result = None
+
+def navigate_to(target):
+    st.session_state["main_navigation"] = target
 
 def get_incidents():
     return st.session_state.incident_history.to_list()
@@ -286,13 +309,22 @@ def make_network(path=None):
 
 # ------------------------------ Sidebar -----------------------------------
 with st.sidebar:
-    st.markdown("<div class='eyebrow'>UrbanShield / Command Center</div>",unsafe_allow_html=True)
-    st.markdown("## 🛡️ UrbanShield")
-    st.caption("Urban emergency response prototype")
+    st.markdown("""
+    <div class="app-brand"><div class="app-brand-mark">⬡</div>
+    <div><div class="app-brand-name">UrbanShield</div><div class="app-brand-sub">CITY RESPONSE WORKSPACE</div></div></div>
+    """,unsafe_allow_html=True)
+    st.caption("A guided workspace for exploring urban response operations.")
     st.divider()
-    page=st.radio("NAVIGATION",[
+    page=st.radio("WORKSPACE",[
         "Overview","Karachi Live Map","City Network & Routes","Incident Command","Hospital Directory","DSA Lab"
-    ],label_visibility="visible")
+    ],format_func=lambda x: {
+        "Overview":"⌂  Operations Home",
+        "Karachi Live Map":"◎  Karachi Live Map",
+        "City Network & Routes":"⌁  Route Network",
+        "Incident Command":"＋  Incident Desk",
+        "Hospital Directory":"✚  Facility Directory",
+        "DSA Lab":"⌘  DSA Workbench",
+    }[x],key="main_navigation",label_visibility="visible")
     st.divider()
     st.markdown("<span class='pill'>● SIMULATION MODE</span>",unsafe_allow_html=True)
     st.markdown("<p class='small-muted'>OpenStreetMap city basemap · OSM facility data · OSRM routing demo<br>Not for real emergency dispatch.</p>",unsafe_allow_html=True)
@@ -329,9 +361,22 @@ critical=sum(1 for x in incidents if x["severity"]=="Critical")
 open_count=sum(1 for x in incidents if x["status"]=="Open")
 
 if page=="Overview":
-    st.markdown("""<div class='hero'><span class='pill'>COMMAND OVERVIEW</span>
-    <h2 style='margin:12px 0 5px'>See the city. Understand the network. Coordinate the response.</h2>
-    <p>Explore a simulated urban road graph, register incidents, search records and demonstrate core data structures.</p></div>""",unsafe_allow_html=True)
+    st.markdown("""<div class='hero'><span class='pill'>OPERATIONS HOME</span>
+    <h2 style='margin:12px 0 5px'>Welcome to your response workspace.</h2>
+    <p>UrbanShield is an academic prototype that demonstrates how city maps, route algorithms and structured incident records can support an emergency-response workflow.</p></div>""",unsafe_allow_html=True)
+    st.markdown("<div class='purpose-strip'><b>How to use this workspace:</b> Start with the city map to explore mapped places, register a sample incident in the Incident Desk, then compare routes in the Route Network. Use the DSA Workbench to inspect the algorithms behind the workflow.</div>",unsafe_allow_html=True)
+    st.subheader("Start a task")
+    st.markdown("""
+    <div class="workflow-grid">
+      <div class="workflow-card"><div class="step">01 · EXPLORE</div><h3>Karachi Live Map</h3><p>Inspect the city basemap and community-mapped hospitals, clinics, police and fire facilities.</p></div>
+      <div class="workflow-card"><div class="step">02 · RECORD</div><h3>Incident Desk</h3><p>Create a demonstration incident and see how the application stores and searches its record.</p></div>
+      <div class="workflow-card"><div class="step">03 · ANALYZE</div><h3>Route Network</h3><p>Run graph traversal and Dijkstra on the sample road network to understand route selection.</p></div>
+    </div>
+    """,unsafe_allow_html=True)
+    q1,q2,q3=st.columns(3)
+    q1.button("Open city map  →",use_container_width=True,on_click=navigate_to,args=("Karachi Live Map",))
+    q2.button("Register incident  →",use_container_width=True,on_click=navigate_to,args=("Incident Command",))
+    q3.button("Analyze routes  →",use_container_width=True,on_click=navigate_to,args=("City Network & Routes",))
     c1,c2,c3,c4=st.columns(4)
     c1.metric("City locations",len(LOCATIONS),"Graph vertices")
     c2.metric("Road connections",len(ROADS),"Undirected edges")
@@ -361,10 +406,12 @@ if page=="Overview":
     c.markdown("**🌳 Structured directories**\n\nBST · Linked List · Binary Search")
 
 elif page=="Karachi Live Map":
+    st.markdown("<p class='page-intro'>Purpose: explore Karachi geographically and inspect community-mapped public-safety and medical facilities. Use the route planner for a road-network estimate between two coordinates.</p>",unsafe_allow_html=True)
     render_karachi_map()
 
 elif page=="City Network & Routes":
-    st.markdown("Find a minimum-travel-time path through the simulated road network.")
+    st.markdown("<p class='page-intro'>Purpose: understand how a graph represents connected city areas, then use Dijkstra to calculate the lowest-weight path in the sample network. All edge weights are illustrative minutes.</p>",unsafe_allow_html=True)
+    st.markdown("#### Route analysis")
     l,r=st.columns([1.5,1])
     with l:
         start=st.selectbox("Origin",LOCATIONS,index=0,key="route_origin")
@@ -393,7 +440,8 @@ elif page=="City Network & Routes":
         st.json(graph.adjacency)
 
 elif page=="Incident Command":
-    st.markdown("Create simulated incident records and inspect how the custom Hash Table and Linked List store them.")
+    st.markdown("<p class='page-intro'>Purpose: create and search sample emergency records. Each new record is indexed in the custom Hash Table and appended to the Linked List history. Data lasts for this app session only.</p>",unsafe_allow_html=True)
+    st.markdown("#### Incident operations")
     form_col,info_col=st.columns([1,1])
     with form_col:
         with st.form("new_incident",clear_on_submit=True):
@@ -432,7 +480,8 @@ elif page=="Incident Command":
         st.info("No incidents recorded in this browser session.")
 
 elif page=="Hospital Directory":
-    st.markdown("Search the sample hospital directory with the project's Binary Search Tree and Binary Search implementation.")
+    st.markdown("<p class='page-intro'>Purpose: browse the project's sample facility dataset and test two search techniques: Binary Search Tree lookup and Binary Search over sorted IDs. This is not a verified live hospital directory.</p>",unsafe_allow_html=True)
+    st.markdown("#### Facility records")
     hdf=pd.DataFrame(HOSPITALS)
     st.dataframe(hdf.rename(columns={"id":"Hospital ID","name":"Hospital","location":"Area","type":"Category"}),
                  hide_index=True,use_container_width=True)
@@ -460,7 +509,8 @@ elif page=="Hospital Directory":
         st.write("Postorder:",bst.postorder())
 
 elif page=="DSA Lab":
-    st.markdown("A visual explanation area connecting the project's user-facing features to the underlying data structures.")
+    st.markdown("<p class='page-intro'>Purpose: inspect the computer-science concepts that power the prototype. Choose a tab to see stored records, traversal output, bucket distribution and complexity trade-offs.</p>",unsafe_allow_html=True)
+    st.markdown("#### Engineering workbench")
     tabs=st.tabs(["Hash Table","Binary Search Tree","Linked List","Complexity"])
     with tabs[0]:
         table=st.session_state.incident_table
