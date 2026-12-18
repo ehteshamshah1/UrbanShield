@@ -318,6 +318,8 @@ with st.sidebar:
     st.divider(); st.caption("ACADEMIC DEMO ONLY")
     st.caption("Not connected to real emergency services.")
 
+page = page.split("  ", 1)[-1]
+
 if page=="Citizen Portal": citizen()
 elif page=="DSA Laboratory": dsa_lab()
 elif page=="Overview":
